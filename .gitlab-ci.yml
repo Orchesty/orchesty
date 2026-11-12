@@ -8,6 +8,8 @@ backend:test:
   extends:
     - .base-test
     - .base-pf-bundles
+  variables:
+    TEST_LANE: lane-1
 
 backend:build:
   stage: build
