@@ -8,6 +8,8 @@ frontend:test:
   extends:
     - .base-test
     - .base-frontend
+  variables:
+    TEST_LANE: lane-1
 
 frontend:build:
   stage: build
