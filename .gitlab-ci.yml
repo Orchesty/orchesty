@@ -8,6 +8,8 @@ limiter:test:
   extends:
     - .base-test
     - .base-limiter
+  variables:
+    TEST_LANE: lane-2
 
 limiter:build:
   stage: build
