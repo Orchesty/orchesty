@@ -8,6 +8,8 @@ detector:test:
   extends:
     - .base-test
     - .base-detector
+  variables:
+    TEST_LANE: lane-2
 
 detector:build:
   stage: build
