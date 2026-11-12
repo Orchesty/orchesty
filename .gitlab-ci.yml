@@ -8,6 +8,8 @@ topology-api:test:
   extends:
     - .base-test
     - .base-topology-api
+  variables:
+    TEST_LANE: lane-2
 
 topology-api:build:
   stage: build
