@@ -12,11 +12,14 @@ import DocumentRouter from './router/DocumentRouter';
 import LoggerRouter from './router/LoggerRouter';
 import MetricsRouter from './router/MetricsRouter';
 
-export async function init(): Promise<IServices> {
-    const loki = new Loki(lokiOptions.dsn);
+export function createClients(): IClients {
+    return { loki: new Loki(lokiOptions.dsn), mongo: new Mongo() };
+}
+
+export async function init(clients: IClients = createClients()): Promise<IServices> {
+    const { loki, mongo: mongoClient } = clients;
     loki.start();
 
-    const mongoClient = new Mongo();
     await mongoClient.connect();
 
     const metricsManager = new MetricsManager(mongoClient);
@@ -63,6 +66,11 @@ export function listen(expressApp: Application): void {
     expressApp.listen(appOptions.port, () => {
         logger.info(`⚡️[server]: Server is running at http://localhost:${appOptions.port}`);
     });
+}
+
+export interface IClients {
+    mongo: Mongo;
+    loki: Loki;
 }
 
 export interface IServices {

@@ -4,7 +4,7 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-    "test": "node --experimental-vm-modules --disable-warning=ExperimentalWarning node_modules/jest/bin/jest.js --coverage --detectOpenHandles --forceExit",
+    "test": "node --experimental-vm-modules --disable-warning=ExperimentalWarning node_modules/jest/bin/jest.js --coverage --detectOpenHandles",
     "lint": "eslint src tests --fix",
     "start": "nodemon src/server.ts",
     "build": "rm -rf dist && tsc -p tsconfig.prod.json"
