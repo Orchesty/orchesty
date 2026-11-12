@@ -8,6 +8,8 @@ counter:test:
   extends:
     - .base-test
     - .base-counter
+  variables:
+    TEST_LANE: lane-2
 
 counter:build:
   stage: build
