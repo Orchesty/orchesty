@@ -3,7 +3,11 @@
 namespace PipesFrameworkTests\Integration\Command;
 
 use Doctrine\ODM\MongoDB\DocumentManager;
+use Exception;
+use Hanaboso\PipesFramework\Configurator\Document\ApiToken;
 use Hanaboso\PipesFramework\Configurator\Document\TopologyProgress;
+use Hanaboso\PipesFramework\Configurator\Enum\ApiTokenScopesEnum;
+use Hanaboso\PipesFramework\HbPFApiGatewayBundle\Controller\ApplicationController;
 use Hanaboso\PipesFramework\HbPFConfiguratorBundle\Command\MigrationsMigrateCommand;
 use Hanaboso\PipesFramework\Metrics\Document\BridgesMetrics;
 use Hanaboso\PipesFramework\Metrics\Document\ConnectorsMetrics;
@@ -155,7 +159,7 @@ final class MigrateCommandTest extends DatabaseTestCaseAbstract
 
         self::assertSame(0, $tester->getStatusCode());
         self::assertStringContainsString('SKIP', $tester->getDisplay());
-        self::assertSame(7, $migration->countDocuments());
+        self::assertSame(8, $migration->countDocuments());
     }
 
     /**
@@ -177,6 +181,42 @@ final class MigrateCommandTest extends DatabaseTestCaseAbstract
         foreach ($this->migrateHourlyExpireIndexes(604_800) as $expireIndex) {
             self::assertSame(604_800, $expireIndex['expireAfterSeconds']);
         }
+    }
+
+    /**
+     * @return void
+     * @throws Exception
+     */
+    public function testExecuteMarksSystemApiToken(): void
+    {
+        $worker = (new ApiToken())
+            ->setKey('worker-key')
+            ->setUser(ApplicationController::SYSTEM_USER)
+            ->setScopes([ApiTokenScopesEnum::TOPOLOGY_RUN->value, ApiTokenScopesEnum::WORKER_ALL->value]);
+        $custom = (new ApiToken())
+            ->setKey('custom-key')
+            ->setUser(ApplicationController::SYSTEM_USER)
+            ->setScopes([ApiTokenScopesEnum::WORKER_ALL->value]);
+        $this->dm->persist($worker);
+        $this->dm->flush();
+        $this->dm->persist($custom);
+        $this->dm->flush();
+
+        $tester = $this->createCommandTester();
+        $tester->execute(['command' => 'migrations:migrate']);
+
+        self::assertStringContainsString('DONE mark_system_api_token', $tester->getDisplay());
+
+        $this->dm->clear();
+        $repository = $this->dm->getRepository(ApiToken::class);
+
+        /** @var ApiToken $worker */
+        $worker = $repository->findOneBy([ApiToken::KEY => 'worker-key']);
+        /** @var ApiToken $custom */
+        $custom = $repository->findOneBy([ApiToken::KEY => 'custom-key']);
+
+        self::assertTrue($worker->isSystem());
+        self::assertFalse($custom->isSystem());
     }
 
     /**

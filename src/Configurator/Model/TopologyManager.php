@@ -23,7 +23,6 @@ use Hanaboso\PipesFramework\Application\Manager\WebhookConfigManager;
 use Hanaboso\PipesFramework\Configurator\Cron\CronManager;
 use Hanaboso\PipesFramework\Configurator\Document\ApiToken;
 use Hanaboso\PipesFramework\Configurator\Document\Sdk;
-use Hanaboso\PipesFramework\Configurator\Enum\ApiTokenScopesEnum;
 use Hanaboso\PipesFramework\Configurator\Exception\TopologyException;
 use Hanaboso\PipesFramework\Database\Document\Embed\EmbedNode;
 use Hanaboso\PipesFramework\Database\Document\Node;
@@ -611,13 +610,7 @@ class TopologyManager
      */
     public function getHeadersForTopologyRunRequest(): array
     {
-        $apiTokenRepository = $this->dm->getRepository(ApiToken::class);
-        $apiToken           = $apiTokenRepository->findOneBy(
-            [
-                'scopes' => ApiTokenScopesEnum::TOPOLOGY_RUN,
-                'user'   => ApplicationController::SYSTEM_USER,
-            ],
-        );
+        $apiToken = $this->dm->getRepository(ApiToken::class)->findSystemToken();
 
         if ($apiToken) {
             return [

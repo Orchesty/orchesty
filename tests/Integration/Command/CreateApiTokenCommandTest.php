@@ -80,6 +80,34 @@ final class CreateApiTokenCommandTest extends DatabaseTestCaseAbstract
             sprintf('Api token already exists: %s', $apiToken2->getKey()),
             $commandTester->getDisplay(),
         );
+        self::assertFalse($apiToken2->isSystem());
+    }
+
+    /**
+     * @return void
+     * @throws Exception
+     */
+    public function testExecuteSystem(): void
+    {
+        /** @var KernelInterface $kernel */
+        $kernel        = self::$kernel;
+        $command       = new Application($kernel)->get('api-token:create');
+        $commandTester = new CommandTester($command);
+
+        $commandTester->execute(['--key' => 'first-key', '--system' => TRUE, 'command' => $command->getName()]);
+        $commandTester->execute(['--key' => 'second-key', '--system' => TRUE, 'command' => $command->getName()]);
+
+        $this->dm->clear();
+        $repository = $this->dm->getRepository(ApiToken::class);
+
+        /** @var ApiToken $first */
+        $first = $repository->findOneBy([ApiToken::KEY => 'first-key']);
+        /** @var ApiToken $second */
+        $second = $repository->findOneBy([ApiToken::KEY => 'second-key']);
+
+        self::assertFalse($first->isSystem());
+        self::assertTrue($second->isSystem());
+        self::assertSame('second-key', $repository->findSystemToken()?->getKey());
     }
 
 }

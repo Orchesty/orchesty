@@ -5,9 +5,12 @@ namespace PipesFrameworkTests\Controller\HbPFConfiguratorBundle\Controller;
 use DateTime;
 use Exception;
 use Hanaboso\PipesFramework\Configurator\Document\ApiToken;
+use Hanaboso\PipesFramework\Configurator\Model\ApiTokenManager;
 use Hanaboso\PipesFramework\Configurator\Model\SdkManager;
 use Hanaboso\PipesFramework\HbPFApiGatewayBundle\Controller\ApplicationController;
+use Hanaboso\PipesFramework\HbPFConfiguratorBundle\Controller\ApiTokenController;
 use Hanaboso\PipesFramework\HbPFConfiguratorBundle\Controller\SdkController;
+use Hanaboso\PipesFramework\HbPFConfiguratorBundle\Handler\ApiTokenHandler;
 use Hanaboso\PipesFramework\HbPFConfiguratorBundle\Handler\SdkHandler;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PipesFrameworkTests\ControllerTestCaseAbstract;
@@ -20,6 +23,9 @@ use PipesFrameworkTests\ControllerTestCaseAbstract;
 #[CoversClass(SdkController::class)]
 #[CoversClass(SdkHandler::class)]
 #[CoversClass(SdkManager::class)]
+#[CoversClass(ApiTokenController::class)]
+#[CoversClass(ApiTokenHandler::class)]
+#[CoversClass(ApiTokenManager::class)]
 final class ApiTokenControllerTest extends ControllerTestCaseAbstract
 {
 
@@ -109,6 +115,59 @@ final class ApiTokenControllerTest extends ControllerTestCaseAbstract
             ],
             [':id' => $this->createApiToken('1')->getId()],
         );
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testGetApiTokensMasksSystemToken(): void
+    {
+        $this->createSystemToken();
+
+        $this->assertResponseLogged(
+            $this->jwt,
+            __DIR__ . '/data/ApiToken/getAllSystemRequest.json',
+            [
+                'created' => '2010-10-10 10:10:10',
+                'id'      => '5e32a9b8a1b2a70fef6fa273',
+            ],
+        );
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testDeleteSystemToken(): void
+    {
+        $apiToken = $this->createSystemToken();
+
+        $this->assertResponseLogged(
+            $this->jwt,
+            __DIR__ . '/data/ApiToken/deleteSystemRequest.json',
+            [],
+            [':id' => $apiToken->getId()],
+        );
+
+        $this->dm->clear();
+        self::assertNotNull($this->dm->getRepository(ApiToken::class)->find($apiToken->getId()));
+    }
+
+    /**
+     * @return ApiToken
+     * @throws Exception
+     */
+    private function createSystemToken(): ApiToken
+    {
+        $apiToken = (new ApiToken())
+            ->setKey('system-key-9876')
+            ->setScopes(['worker:all'])
+            ->setSystem(TRUE)
+            ->setUser(ApplicationController::SYSTEM_USER);
+
+        $this->dm->persist($apiToken);
+        $this->dm->flush();
+
+        return $apiToken;
     }
 
     /**

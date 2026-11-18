@@ -14,7 +14,6 @@ use Hanaboso\PipesFramework\Configurator\Repository\ApiTokenRepository;
 use Hanaboso\PipesFramework\Configurator\Repository\SdkRepository;
 use Hanaboso\PipesFramework\Database\Document\Dto\SystemConfigDto;
 use Hanaboso\PipesFramework\Database\Document\Node;
-use Hanaboso\PipesFramework\HbPFApiGatewayBundle\Controller\ApplicationController;
 use Hanaboso\Utils\String\DsnParser;
 use Hanaboso\Utils\String\Json;
 use Hanaboso\Utils\System\PipesHeaders;
@@ -199,8 +198,7 @@ final class TopologyConfigFactory
             self::DOCKER_PF_BRIDGE_IMAGE => $this->configs[self::DOCKER_PF_BRIDGE_IMAGE],
             self::METRICS_DSN            => $this->configs[self::METRICS_DSN],
             self::MONGODB_DSN            => $this->configs[self::MONGODB_DSN],
-            self::ORCHESTY_API_KEY       => $this->apiTokenRepository
-                    ->findOneBy(['user' => ApplicationController::SYSTEM_USER])?->getKey() ?? '',
+            self::ORCHESTY_API_KEY       => $this->apiTokenRepository->findSystemToken()?->getKey() ?? '',
             self::RABBITMQ_HOST          => $this->configs[self::RABBITMQ_HOST],
             self::RABBITMQ_PASS          => $this->configs[self::RABBITMQ_PASS],
             self::RABBITMQ_USER          => $this->configs[self::RABBITMQ_USER],

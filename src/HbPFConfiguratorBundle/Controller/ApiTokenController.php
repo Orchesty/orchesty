@@ -8,9 +8,11 @@ use Exception;
 use Hanaboso\MongoDataGrid\Exception\GridException;
 use Hanaboso\MongoDataGrid\GridFilterAbstract;
 use Hanaboso\MongoDataGrid\GridRequestDto;
+use Hanaboso\PipesFramework\Configurator\Exception\ApiTokenException;
 use Hanaboso\PipesFramework\HbPFApiGatewayBundle\Controller\ApplicationController;
 use Hanaboso\PipesFramework\HbPFConfiguratorBundle\Handler\ApiTokenHandler;
 use Hanaboso\Utils\String\Json;
+use Hanaboso\Utils\System\ControllerUtils;
 use Hanaboso\Utils\Traits\ControllerTrait;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -96,6 +98,8 @@ final class ApiTokenController extends AbstractController
     {
         try {
             return $this->getResponse($this->handler->delete($id));
+        } catch (ApiTokenException $e) {
+            return $this->getErrorResponse($e, 409, ControllerUtils::INVALID_OPERATION);
         } catch (DocumentNotFoundException | MongoDBException $e) {
             return $this->getErrorResponse($e, 404);
         }
