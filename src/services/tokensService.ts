@@ -21,7 +21,10 @@ function mapApiTokenToToken(apiToken: TokenApiResponse): Token {
     created: apiToken.created,
     expiration: apiToken.expireAt,
     scopes: scopesStringToArray(apiToken.scopes),
-    tokenValue: apiToken.key,  // Only present on create
+    // The system token's key comes masked and must not be copied
+    tokenValue: apiToken.system ? undefined : apiToken.key,
+    system: Boolean(apiToken.system),
+    maskedKey: apiToken.system ? apiToken.key : undefined,
   }
 }
 
