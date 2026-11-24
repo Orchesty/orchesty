@@ -879,6 +879,44 @@ final class TopologyManagerTest extends DatabaseTestCaseAbstract
     /**
      * @throws Exception
      */
+    public function testSaveTopologyJsonSchemaRejectsSdkWithInvalidUrl(): void
+    {
+        $this->pfd((new Sdk())->setName('php-sdk')->setUrl('http://topology-api:8080/v1/api/topologies/1?'));
+        $this->pfd((new Sdk())->setName('unused-sdk')->setUrl('gopher://127.0.0.1:6379'));
+
+        $topology = (new Topology())->setName('Topology')->setDescr('Topology');
+        $this->pfd($topology);
+
+        try {
+            $this->manager->saveTopologyJsonSchema($topology, $this->getJsonSchema());
+            self::fail('Topology using an SDK with an invalid URL should not be saved.');
+        } catch (TopologyException $e) {
+            self::assertSame(TopologyException::INVALID_SDK_URL, $e->getCode());
+            self::assertStringContainsString('"php-sdk"', $e->getMessage());
+        }
+
+        self::assertCount(0, $this->dm->getRepository(Node::class)->findBy(['topology' => $topology->getId()]));
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testSaveTopologyJsonSchemaIgnoresUnusedSdkWithInvalidUrl(): void
+    {
+        $this->pfd((new Sdk())->setName('php-sdk')->setUrl('php-sdk:8080'));
+        $this->pfd((new Sdk())->setName('unused-sdk')->setUrl('gopher://127.0.0.1:6379'));
+
+        $topology = (new Topology())->setName('Topology')->setDescr('Topology');
+        $this->pfd($topology);
+
+        $this->manager->saveTopologyJsonSchema($topology, $this->getJsonSchema());
+
+        self::assertCount(7, $this->dm->getRepository(Node::class)->findBy(['topology' => $topology->getId()]));
+    }
+
+    /**
+     * @throws Exception
+     */
     public function testCheckTopologyJsonSchemaIsSame(): void
     {
         $sdk = (new Sdk())->setName('php-sdk')->setUrl('php-sdk:8080');

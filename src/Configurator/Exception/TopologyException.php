@@ -29,6 +29,7 @@ final class TopologyException extends PipesFrameworkExceptionAbstract
     public const int UNSUPPORTED_SCHEMA               = self::OFFSET + 15;
     public const int SLOT_LIMIT_REACHED               = self::OFFSET + 16;
     public const int DUPLICATE_SEQUENCE               = self::OFFSET + 17;
+    public const int INVALID_SDK_URL                  = self::OFFSET + 18;
 
     protected const int OFFSET = 2_400;
 

@@ -28,6 +28,8 @@ final class ApiTokenManager
     public const string CREATED_TOKEN        = 'token';
     public const string CREATED_TOKEN_IS_NEW = 'isNew';
 
+    public const int REPLACED_SYSTEM_TOKEN_TTL_HOURS = 24;
+
     /**
      * @var ObjectRepository<ApiToken>&ApiTokenRepository
      */
@@ -141,7 +143,9 @@ final class ApiTokenManager
             ->createQueryBuilder()
             ->updateMany()
             ->field(ApiToken::KEY)->notEqual($key)
+            ->field(ApiToken::SYSTEM)->equals(TRUE)
             ->field(ApiToken::SYSTEM)->set(FALSE)
+            ->field(ApiToken::EXPIRE_AT)->set(new DateTime(sprintf('+%d hours', self::REPLACED_SYSTEM_TOKEN_TTL_HOURS)))
             ->getQuery()
             ->execute();
 

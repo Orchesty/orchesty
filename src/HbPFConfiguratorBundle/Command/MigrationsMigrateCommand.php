@@ -34,6 +34,8 @@ class MigrationsMigrateCommand extends Command
     private const string NAME       = 'migrations:migrate';
     private const string COLLECTION = 'migrations';
 
+    private const string SYSTEM_API_TOKEN_STEP = 'mark_system_api_token';
+
     private const int NAMESPACE_NOT_FOUND    = 26;
     private const int INDEX_NOT_FOUND        = 27;
     private const int INDEX_OPTIONS_CONFLICT = 85;
@@ -101,6 +103,15 @@ class MigrationsMigrateCommand extends Command
             }
         }
 
+        try {
+            $this->markSystemApiToken();
+            $output->writeln(sprintf(' DONE %s', self::SYSTEM_API_TOKEN_STEP));
+        } catch (Throwable $e) {
+            $output->writeln(sprintf(' FAIL %s (%s)', self::SYSTEM_API_TOKEN_STEP, $e->getMessage()));
+
+            return self::FAILURE;
+        }
+
         return self::SUCCESS;
     }
 
@@ -131,9 +142,6 @@ class MigrationsMigrateCommand extends Command
             },
             'update_pipes_node_and_connectors_and_monolith_indexes' => function (): void {
                 $this->updatePipesNodeAndConnectorsAndMonolithIndexes();
-            },
-            'mark_system_api_token' => function (): void {
-                $this->markSystemApiToken();
             },
         ];
     }

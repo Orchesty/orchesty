@@ -8,6 +8,7 @@ use Doctrine\ODM\MongoDB\MongoDBException;
 use Doctrine\Persistence\ObjectRepository;
 use Hanaboso\PipesFramework\Configurator\Document\Sdk;
 use Hanaboso\PipesFramework\Configurator\Repository\SdkRepository;
+use Hanaboso\Utils\Exception\PipesFrameworkException;
 
 /**
  * Class SdkManager
@@ -66,13 +67,18 @@ final class SdkManager
      *
      * @return Sdk
      * @throws MongoDBException
+     * @throws PipesFrameworkException
      */
     public function create(array $data): Sdk
     {
+        if (($data[Sdk::TYPE] ?? Sdk::TYPE_HTTP) !== Sdk::TYPE_TUNNEL) {
+            SdkUrlValidator::validate($data[Sdk::URL] ?? '');
+        }
+
         $sdk = (new Sdk())
             ->setName($data[Sdk::NAME])
             ->setHeaders($data[Sdk::HEADERS] ?? [])
-            ->setUrl($data[Sdk::URL] ?? '')
+            ->setUrl(trim($data[Sdk::URL] ?? ''))
             ->setType($data[Sdk::TYPE] ?? Sdk::TYPE_HTTP);
 
         $this->dm->persist($sdk);
@@ -87,15 +93,20 @@ final class SdkManager
      *
      * @return Sdk
      * @throws MongoDBException
+     * @throws PipesFrameworkException
      */
     public function update(Sdk $sdk, array $data): Sdk
     {
+        if (($data[Sdk::TYPE] ?? $sdk->getType()) !== Sdk::TYPE_TUNNEL) {
+            SdkUrlValidator::validate($data[Sdk::URL] ?? $sdk->getUrl());
+        }
+
         if (isset($data[Sdk::NAME])) {
             $sdk->setName($data[Sdk::NAME]);
         }
 
         if (isset($data[Sdk::URL])) {
-            $sdk->setUrl($data[Sdk::URL]);
+            $sdk->setUrl(trim($data[Sdk::URL]));
         }
 
         if (isset($data[Sdk::TYPE])) {

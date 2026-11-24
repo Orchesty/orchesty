@@ -80,6 +80,27 @@ final class SdkControllerTest extends ControllerTestCaseAbstract
     /**
      * @throws Exception
      */
+    public function testCreateInvalidUrl(): void
+    {
+        $this->assertResponseLogged($this->jwt, __DIR__ . '/data/Sdk/createInvalidUrlRequest.json');
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testUpdateInvalidUrl(): void
+    {
+        $this->assertResponseLogged(
+            $this->jwt,
+            __DIR__ . '/data/Sdk/updateInvalidUrlRequest.json',
+            [],
+            [':id' => $this->createSdk('One')->getId()],
+        );
+    }
+
+    /**
+     * @throws Exception
+     */
     public function testUpdate(): void
     {
         $this->assertResponseLogged(

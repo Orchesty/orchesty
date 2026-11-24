@@ -91,6 +91,7 @@ final class SdkHandler
      * @return mixed[]
      * @throws DocumentNotFoundException
      * @throws MongoDBException
+     * @throws PipesFrameworkException
      */
     public function update(string $id, array $data): array
     {
