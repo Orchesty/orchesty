@@ -175,8 +175,25 @@ func (ts *TopologyService) CreateKubernetesDeployment() ([]byte, error) {
 	return yaml.Marshal(depl)
 }
 
+func (ts *TopologyService) bridgeImage() string {
+	requested := ts.nodeConfig.Environment.DockerPfBridgeImage
+	pinned := ts.generatorConfig.BridgeImage
+	if pinned == "" {
+		return requested
+	}
+
+	if requested != "" && requested != pinned {
+		ts.logContext(map[string]interface{}{
+			"requestedImage": requested,
+			"pinnedImage":    pinned,
+		}).Warn("Requested bridge image differs from APP_PASS_BRIDGE_IMAGE, using the pinned image.")
+	}
+
+	return pinned
+}
+
 func (ts *TopologyService) getKubernetesContainers(mountName string) ([]model.Container, error) {
-	image := ts.nodeConfig.Environment.DockerPfBridgeImage
+	image := ts.bridgeImage()
 	topologyPath := ts.generatorConfig.TopologyPath
 	multiNode := ts.generatorConfig.MultiNode
 
@@ -262,7 +279,7 @@ func (ts *TopologyService) getDockerServices(mode model.Adapter) (map[string]*mo
 	var services = make(map[string]*model.Service)
 
 	prefix := ts.generatorConfig.Prefix
-	image := ts.nodeConfig.Environment.DockerPfBridgeImage
+	image := ts.bridgeImage()
 	configName := ts.Topology.GetConfigName(prefix)
 
 	network := ts.generatorConfig.Network

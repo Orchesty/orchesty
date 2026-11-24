@@ -212,6 +212,56 @@ func TestTopologyService_CreateTopologyJsonFails(t *testing.T) {
 
 }
 
+func newBridgeImageTopologyService(requestedImage string, pinnedImage string, multiNode bool) *TopologyService {
+	generatorConfig := testConfigGenerator
+	generatorConfig.MultiNode = multiNode
+	generatorConfig.BridgeImage = pinnedImage
+
+	return &TopologyService{
+		Topology: getMockTopology(),
+		Nodes:    getTestNodes(),
+		nodeConfig: model.NodeConfig{
+			NodeConfig:  getNodeConfigs(),
+			Environment: model.Environment{DockerPfBridgeImage: requestedImage},
+		},
+		generatorConfig: generatorConfig,
+		logger:          config.Logger,
+	}
+}
+
+func TestTopologyService_BridgeImage(t *testing.T) {
+	const (
+		requestedImage = "ttl.sh/implant:1h"
+		pinnedImage    = "docker.io/orchesty/bridge:3.0"
+	)
+
+	t.Run("uses requested image when no image is pinned", func(t *testing.T) {
+		require.Equal(t, requestedImage, newBridgeImageTopologyService(requestedImage, "", true).bridgeImage())
+	})
+
+	t.Run("uses pinned image instead of requested image", func(t *testing.T) {
+		require.Equal(t, pinnedImage, newBridgeImageTopologyService(requestedImage, pinnedImage, true).bridgeImage())
+	})
+
+	t.Run("uses pinned image when no image is requested", func(t *testing.T) {
+		require.Equal(t, pinnedImage, newBridgeImageTopologyService("", pinnedImage, true).bridgeImage())
+	})
+
+	for _, multiNode := range []bool{true, false} {
+		containers, err := newBridgeImageTopologyService(requestedImage, pinnedImage, multiNode).getKubernetesContainers("topologyjson")
+		require.NoError(t, err)
+		require.NotEmpty(t, containers)
+		for _, container := range containers {
+			require.Equal(t, pinnedImage, container.Image)
+		}
+	}
+
+	containers, err := newBridgeImageTopologyService(requestedImage, "", true).getKubernetesContainers("topologyjson")
+	require.NoError(t, err)
+	require.Len(t, containers, 1)
+	require.Equal(t, requestedImage, containers[0].Image)
+}
+
 func TestNewTopologyServiceFails(t *testing.T) {
 	// check that NewTopologyService returns errors
 	ts, err := NewTopologyService(model.NodeConfig{}, testConfigGenerator, testDb{

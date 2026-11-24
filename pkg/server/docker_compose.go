@@ -44,7 +44,7 @@ func (m *DockerCompose) GenerateAction(c *ContextWrapper) {
 
 	var nodeConfig model.NodeConfig
 
-	if err := c.ShouldBind(&nodeConfig); err != nil {
+	if err := c.ShouldBindJSON(&nodeConfig); err != nil {
 		c.NOK(WrapBindErr(model.ErrRequestMalformed, err))
 		return
 	}
@@ -73,7 +73,7 @@ func (m *DockerCompose) HostAction(c *ContextWrapper) {
 // RunStopAction RunStopAction
 func (m *DockerCompose) RunStopAction(c *ContextWrapper) {
 	var body body
-	if err := c.ShouldBind(&body); err != nil {
+	if err := c.ShouldBindJSON(&body); err != nil {
 		c.NOK(WrapBindErr(model.ErrRequestMalformed, err))
 		return
 	}
