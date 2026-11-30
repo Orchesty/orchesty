@@ -41,6 +41,7 @@ type (
 		BridgeRequestMemory  string `default:"128Mi" env:"BRIDGE_REQUEST_MEMORY"`
 		BridgeRequestCPU     string `default:"500m" env:"BRIDGE_REQUEST_CPU"`
 		TopologyPodLabels    string `default:"" env:"TOPOLOGY_POD_LABELS"`
+		BridgeImage          string `default:"" env:"APP_PASS_BRIDGE_IMAGE"`
 	}
 
 	config struct {

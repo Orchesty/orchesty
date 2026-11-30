@@ -3,6 +3,7 @@ package server
 import (
 	"fmt"
 	"github.com/gin-gonic/gin"
+	coreV1 "k8s.io/api/core/v1"
 	"net/http"
 	"strings"
 	"topology-generator/pkg/config"
@@ -16,7 +17,7 @@ func (k *Kubernetes) GenerateAction(c *ContextWrapper) {
 
 	var nodeConfig model.NodeConfig
 
-	if err := c.ShouldBind(&nodeConfig); err != nil {
+	if err := c.ShouldBindJSON(&nodeConfig); err != nil {
 		c.NOK(WrapBindErr(model.ErrRequestMalformed, err))
 		return
 	}
@@ -47,7 +48,7 @@ func (k *Kubernetes) HostAction(c *ContextWrapper) {
 // RunStopAction RunStopAction
 func (k *Kubernetes) RunStopAction(c *ContextWrapper) {
 	var body body
-	if err := c.ShouldBind(&body); err != nil {
+	if err := c.ShouldBindJSON(&body); err != nil {
 		c.NOK(WrapBindErr(model.ErrRequestMalformed, err))
 		return
 	}
@@ -87,6 +88,7 @@ func (k *Kubernetes) InfoAction(c *ContextWrapper) {
 		c.NOK(err)
 		return
 	}
+	containers = withoutEnv(containers)
 
 	var message = fmt.Sprintf("Topology ID: %s. Not found", id)
 	if err != nil && strings.Contains(err.Error(), "not found") {
@@ -95,4 +97,13 @@ func (k *Kubernetes) InfoAction(c *ContextWrapper) {
 	}
 	message = fmt.Sprintf("ID: %s", id)
 	c.OK(gin.H{"message": message, "docker-info": containers})
+}
+
+func withoutEnv(containers []coreV1.Container) []coreV1.Container {
+	for i := range containers {
+		containers[i].Env = nil
+		containers[i].EnvFrom = nil
+	}
+
+	return containers
 }
