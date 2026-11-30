@@ -56,6 +56,8 @@ export interface Token {
   expiration: string | null // ISO date string or null for no expiration
   scopes: string[]
   tokenValue?: string // Only included on creation
+  system?: boolean // Worker key of the instance: can't be copied or deleted
+  maskedKey?: string // Last characters of the system token's key
 }
 
 export interface TokenQueryParams extends QueryParams {
@@ -112,6 +114,7 @@ export interface TokenApiResponse {
   expireAt: string | null
   scopes: string[] | string  // Array in list, comma-separated string in create/delete
   created: string
+  system?: boolean  // Masked key in list
 }
 
 export interface TokensListResponse {

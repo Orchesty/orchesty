@@ -160,7 +160,16 @@ onMounted(() => {
       >
         <!-- Name Column -->
         <template #cell-name="{ row }">
-          <span class="font-medium text-gray-900 dark:text-white">{{ (row as Token).name }}</span>
+          <div class="flex items-center gap-2">
+            <span class="font-medium text-gray-900 dark:text-white">{{ (row as Token).name }}</span>
+            <span
+              v-if="(row as Token).system"
+              class="inline-flex items-center rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200"
+              title="Workers use this token to connect to Orchesty. It can't be copied or deleted here; workers get it from their configuration."
+            >
+              System &ndash; used by workers
+            </span>
+          </div>
         </template>
 
         <!-- Created Column -->
@@ -190,7 +199,12 @@ onMounted(() => {
 
         <!-- Actions Column -->
         <template #cell-actions="{ row }">
-          <div class="flex items-center justify-end gap-1">
+          <div v-if="(row as Token).system" class="flex items-center justify-end">
+            <span class="font-mono text-sm text-gray-500 dark:text-gray-400" title="Workers use this token to connect to Orchesty. It can't be copied or deleted here; workers get it from their configuration.">
+              {{ (row as Token).maskedKey }}
+            </span>
+          </div>
+          <div v-else class="flex items-center justify-end gap-1">
             <CopyValue
               v-if="(row as Token).tokenValue"
               :value="(row as Token).tokenValue!"
