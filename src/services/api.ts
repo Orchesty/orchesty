@@ -32,11 +32,27 @@ const processQueue = (error: unknown, token: string | null = null) => {
 
 const SKIP_REFRESH_URLS = ['/api/user/check_logged', '/api/user/login']
 
+// Pages that work without signing in. A failed request there must not reload the page,
+// otherwise the router sends it back (e.g. to /setup) and the reloads never end.
+const PUBLIC_PATHS = [
+  '/sign-in',
+  '/sign-up',
+  '/setup',
+  '/forgot-password',
+  '/reset-password',
+  '/accept-invite',
+  '/auth-error',
+]
+
+function isPublicPath(pathname: string): boolean {
+  return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'))
+}
+
 function forceLogout() {
   localStorage.removeItem('auth_token')
   localStorage.removeItem('auth_user')
 
-  if (window.location.pathname !== '/sign-in') {
+  if (!isPublicPath(window.location.pathname)) {
     window.location.href = '/sign-in'
   }
 }

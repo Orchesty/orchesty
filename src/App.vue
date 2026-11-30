@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import Toast from '@/components/ui/Toast.vue'
 import LoadingSpinner from '@/components/ui/LoadingSpinner.vue'
@@ -16,7 +16,14 @@ const { startTracking } = useActivityTracker()
 startTracking()
 
 const { loadMappings, isReady } = useTopologyNodeMappings()
-loadMappings()
+// Mapping routes require credentials, so load them only once signed in.
+watch(
+  () => authStore.isAuthenticated,
+  (authenticated) => {
+    if (authenticated) loadMappings()
+  },
+  { immediate: true },
+)
 
 const publicPaths = ['/sign-in', '/setup', '/forgot-password', '/reset-password', '/accept-invite']
 const isPublicRoute = computed(() =>
