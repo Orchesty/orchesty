@@ -8,6 +8,8 @@ bridge:test:
   extends:
     - .base-test
     - .base-bridge
+  variables:
+    TEST_LANE: lane-2
 
 bridge:build:
   stage: build
