@@ -6,6 +6,42 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.0.4] - 2026-11-30
+
+### Changed
+
+- **Backend, UI:** The worker key of the instance (`ORCHESTY_API_KEY`) is a system token. The token list shows it with
+  a System badge and only its last four characters, and it can't be copied or deleted (`DELETE /apiTokens/{id}`
+  returns 409). `api-token:create` has a new `--system` option. When `ORCHESTY_API_KEY` changes, the previous worker
+  key keeps working for 24 hours and then expires.
+
+### Fixed
+
+- **Backend:** Deleting the worker token in Settings made every application look uninstalled and broke connectors,
+  because workers could no longer read application installations, and no update recreated it. Every
+  `migrations:migrate` run now marks the token as a system token and recreates it when it is missing.
+- **Worker API:** The status endpoint (`GET /`) left a MongoDB connection open on every call while MongoDB was
+  unreachable.
+
+### Security
+
+- **Backend:** Application routes (`/api/applications`) and usage statistics (`POST /api/usage-stats/emit-event`)
+  answered requests without an API key or token, so anyone who could reach the backend could list, install,
+  uninstall and change applications. They now return 401 without credentials. The OAuth callbacks
+  (`/api/applications/authorize/token`) stay public.
+- **Backend:** SDK URLs with a query string (`?`), a fragment (`#`) or a scheme other than `http` and `https` are
+  rejected when an SDK is created or updated, and SDKs already saved with such a URL are no longer called. Saving a
+  topology that uses such an SDK fails with an error naming the SDK. Calls to SDKs no longer follow redirects and
+  reject `.` and `..` path segments.
+- **Backend:** Unknown routes, disallowed methods and denied access answer with a JSON error and the matching status
+  code instead of an HTML error page, and error responses no longer repeat the request's `Authorization`, `Cookie` and
+  `X-Auth` headers.
+- **Topology Generator:** The topology info (`GET /v1/api/topologies/{id}`) no longer returns the environment variables
+  of topology containers, and topology requests are read only from the JSON body, not from query parameters. When
+  `APP_PASS_BRIDGE_IMAGE` is set, topologies always use that bridge image instead of the one sent in the request.
+- **UI:** The UI sends HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy`
+  headers, can't be embedded in frames, and no longer reveals the nginx version.
+
 ## [3.0.3] - 2026-11-11
 
 ### Added
@@ -136,7 +172,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Bridge:** The event exchange was not removed correctly.
 - **Limiter:** Messages that were processed longer than usual were duplicated.
 
-[Unreleased]: https://github.com/Orchesty/orchesty/compare/3.0.3...master
+[Unreleased]: https://github.com/Orchesty/orchesty/compare/3.0.4...master
+[3.0.4]: https://github.com/Orchesty/orchesty/compare/3.0.3...3.0.4
 [3.0.3]: https://github.com/Orchesty/orchesty/compare/3.0.2...3.0.3
 [3.0.2]: https://github.com/Orchesty/orchesty/compare/3.0.1...3.0.2
 [3.0.1]: https://github.com/Orchesty/orchesty/compare/3.0.0...3.0.1
