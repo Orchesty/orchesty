@@ -8,6 +8,8 @@ starting-point:test:
   extends:
     - .base-test
     - .base-starting-point
+  variables:
+    TEST_LANE: lane-2
 
 starting-point:build:
   stage: build
