@@ -20,7 +20,6 @@ use Hanaboso\PipesFramework\Configurator\Exception\TopologyConfigException;
 use Hanaboso\PipesFramework\Configurator\Model\TopologyConfigFactory;
 use Hanaboso\PipesFramework\Configurator\Repository\ApiTokenRepository;
 use Hanaboso\PipesFramework\Database\Document\Node;
-use Hanaboso\PipesFramework\HbPFApiGatewayBundle\Controller\ApplicationController;
 use Hanaboso\Utils\String\Json;
 use Hanaboso\Utils\Traits\LoggerTrait;
 use JsonException;
@@ -278,8 +277,7 @@ final class TopologyGeneratorBridge
         if ($responseDto->getStatusCode() === 200) {
             $headers = [];
             if (str_starts_with($uriPath, 'api/')) {
-                $headers['orchesty-api-key'] = $this->apiTokenRepository
-                    ->findOneBy(['user' => ApplicationController::SYSTEM_USER])?->getKey() ?? '';
+                $headers['orchesty-api-key'] = $this->apiTokenRepository->findSystemToken()?->getKey() ?? '';
             }
 
             $res        = Json::decode($responseDto->getBody());

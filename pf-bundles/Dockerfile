@@ -1,4 +1,4 @@
-FROM node:24-alpine AS node-build
+FROM --platform=$BUILDPLATFORM node:24-alpine AS node-build
 
 COPY ./help /tmp/help
 
@@ -6,7 +6,7 @@ RUN cd /tmp/help && \
     npm install --no-save gray-matter minisearch && \
     node scripts/build-help.mjs . .dist
 
-FROM hanabosocom/php-base:php-8.5-alpine AS php-build
+FROM --platform=$BUILDPLATFORM hanabosocom/php-base:php-8.5-alpine AS php-build
 
 COPY . .
 RUN cd pf-bundles && \

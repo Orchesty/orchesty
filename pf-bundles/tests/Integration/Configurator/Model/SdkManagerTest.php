@@ -8,6 +8,7 @@ use Exception;
 use Hanaboso\PipesFramework\Configurator\Document\Sdk;
 use Hanaboso\PipesFramework\Configurator\Model\SdkManager;
 use Hanaboso\PipesFramework\Configurator\Repository\SdkRepository;
+use Hanaboso\Utils\Exception\PipesFrameworkException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PipesFrameworkTests\DatabaseTestCaseAbstract;
 
@@ -99,6 +100,63 @@ final class SdkManagerTest extends DatabaseTestCaseAbstract
 
         self::assertSame('Name1', $data->getName());
         self::assertSame('url1', $data->getUrl());
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testCreateInvalidUrl(): void
+    {
+        try {
+            $this->manager->create([Sdk::NAME => 'Name', Sdk::URL => 'http://topology-api:8080/v1/api/topologies/1?']);
+            self::fail('SDK with a query string in its URL should not be created.');
+        } catch (PipesFrameworkException $e) {
+            self::assertSame(PipesFrameworkException::WRONG_VALUE, $e->getCode());
+        }
+
+        self::assertCount(0, $this->sdkRepo->findAll());
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testCreateAndUpdateTrimUrl(): void
+    {
+        $sdk = $this->manager->create([Sdk::NAME => 'Name', Sdk::URL => ' worker:8080 ']);
+        self::assertSame('worker:8080', $sdk->getUrl());
+
+        $this->manager->update($sdk, [Sdk::URL => "\tworker-two:8080\n"]);
+        $this->dm->clear();
+        self::assertSame('worker-two:8080', $this->sdkRepo->findAll()[0]->getUrl());
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testCreateTunnelWithoutUrl(): void
+    {
+        $data = $this->manager->create([Sdk::NAME => 'Tunnel', Sdk::TYPE => Sdk::TYPE_TUNNEL]);
+
+        self::assertSame('', $data->getUrl());
+        self::assertTrue($data->isTunnel());
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testUpdateInvalidUrl(): void
+    {
+        $sdk = $this->createSdk('One');
+
+        try {
+            $this->manager->update($sdk, [Sdk::URL => 'http://worker-sys-worker:80/document/Node#']);
+            self::fail('SDK with a fragment in its URL should not be updated.');
+        } catch (PipesFrameworkException $e) {
+            self::assertSame(PipesFrameworkException::WRONG_VALUE, $e->getCode());
+        }
+
+        $this->dm->clear();
+        self::assertSame('One', $this->sdkRepo->findAll()[0]->getUrl());
     }
 
     /**

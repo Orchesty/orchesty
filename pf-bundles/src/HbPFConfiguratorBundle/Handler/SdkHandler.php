@@ -8,7 +8,6 @@ use Doctrine\ODM\MongoDB\MongoDBException;
 use Hanaboso\PipesFramework\Configurator\Document\ApiToken;
 use Hanaboso\PipesFramework\Configurator\Document\Sdk;
 use Hanaboso\PipesFramework\Configurator\Model\SdkManager;
-use Hanaboso\PipesFramework\HbPFApiGatewayBundle\Controller\ApplicationController;
 use Hanaboso\Utils\Exception\PipesFrameworkException;
 use Hanaboso\Utils\System\ControllerUtils;
 
@@ -92,6 +91,7 @@ final class SdkHandler
      * @return mixed[]
      * @throws DocumentNotFoundException
      * @throws MongoDBException
+     * @throws PipesFrameworkException
      */
     public function update(string $id, array $data): array
     {
@@ -136,8 +136,7 @@ final class SdkHandler
     public function getEnv(string $id): array
     {
         $sdk    = $this->get($id);
-        $apiKey = $this->dm->getRepository(ApiToken::class)
-            ->findOneBy(['user' => ApplicationController::SYSTEM_USER])?->getKey() ?? '';
+        $apiKey = $this->dm->getRepository(ApiToken::class)->findSystemToken()?->getKey() ?? '';
 
         $lines = [];
 

@@ -10,6 +10,7 @@ use Hanaboso\UserBundle\Model\Security\SecurityManagerException;
 use Hanaboso\UserBundle\Model\User\UserManagerException;
 use Hanaboso\Utils\Exception\EnumException;
 use Hanaboso\Utils\Exception\PipesFrameworkException;
+use Hanaboso\Utils\String\Json;
 use Hanaboso\Utils\System\PipesHeaders;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -74,6 +75,46 @@ final class ControllerExceptionListenerTest extends ControllerTestCaseAbstract
             1_006,
             $eventMock->getResponse()->headers->get(PipesHeaders::RESULT_CODE),
         );
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testUnknownRouteIsJson(): void
+    {
+        $this->client->request('GET', '/api/this-route-does-not-exist', server: [self::$AUTHORIZATION => $this->jwt]);
+
+        $response = $this->client->getResponse();
+
+        self::assertSame(404, $response->getStatusCode());
+        self::assertSame('application/json', $response->headers->get('Content-Type'));
+        self::assertSame(
+            ['error_code' => 404, 'message' => 'Not Found', 'status' => 'NOT_FOUND'],
+            Json::decode((string) $response->getContent()),
+        );
+        self::assertFalse($response->headers->has('Authorization'));
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testErrorResponseDoesNotEchoCredentials(): void
+    {
+        $controller = new ControllerExceptionListener();
+        $controller->setExceptionClasses([EnumException::class]);
+
+        $eventMock = $this->mockEvent(new EnumException());
+        $eventMock->getRequest()->headers->add(
+            ['Authorization' => 'Bearer secret', 'Cookie' => 'a=b', 'X-Auth' => 'key', 'correlation-id' => 'c1'],
+        );
+        $controller->onKernelException($eventMock);
+
+        $headers = $eventMock->getResponse()?->headers;
+        self::assertNotNull($headers);
+        self::assertFalse($headers->has('Authorization'));
+        self::assertFalse($headers->has('Cookie'));
+        self::assertFalse($headers->has('X-Auth'));
+        self::assertSame('c1', $headers->get('correlation-id'));
     }
 
     /**

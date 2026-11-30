@@ -59,3 +59,12 @@ security:
                 path: /api/user/logout
                 target: /
                 invalidate_session: true
+
+    # The api-key firewalls above only authenticate requests that carry X-Auth or
+    # Authorization; without these rules a request with neither ran anonymously.
+    access_control:
+        # OAuth providers redirect the browser here without our credentials.
+        - { path: ^/api/applications/authorize/token, roles: PUBLIC_ACCESS }
+        - { path: '^/api/applications/[^/]+/users/[^/]+/authorize/token$', roles: PUBLIC_ACCESS }
+        - { path: ^/api/applications, roles: IS_AUTHENTICATED_FULLY }
+        - { path: ^/api/usage-stats/, roles: IS_AUTHENTICATED_FULLY }

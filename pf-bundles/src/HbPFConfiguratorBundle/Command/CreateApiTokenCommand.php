@@ -23,13 +23,18 @@ final class CreateApiTokenCommand extends Command
     private const string USER      = 'user';
     private const string EXPIRE_AT = 'expireAt';
     private const string SCOPES    = 'scopes';
+    private const string SYSTEM    = 'system';
 
     /**
      * CreateApiTokenCommand constructor.
      *
      * @param ApiTokenManager $manager
+     * @param string|null     $orchestyApiKey
      */
-    public function __construct(private readonly ApiTokenManager $manager)
+    public function __construct(
+        private readonly ApiTokenManager $manager,
+        private readonly ?string $orchestyApiKey = NULL,
+    )
     {
         parent::__construct();
     }
@@ -45,6 +50,12 @@ final class CreateApiTokenCommand extends Command
             ->addOption(self::USER, 'u', InputOption::VALUE_OPTIONAL, 'User')
             ->addOption(self::SCOPES, 's', InputOption::VALUE_OPTIONAL, 'Scopes')
             ->addOption(ApiToken::KEY, 'k', InputOption::VALUE_OPTIONAL, 'Token')
+            ->addOption(
+                self::SYSTEM,
+                NULL,
+                InputOption::VALUE_NONE,
+                'Mark the token as the worker key (implied when the key equals ORCHESTY_API_KEY)',
+            )
             ->setDescription('Create new ApiToken');
     }
 
@@ -72,6 +83,9 @@ final class CreateApiTokenCommand extends Command
         }
 
         $result = $this->manager->create($data, $user);
+        if ($input->getOption(self::SYSTEM) || ($token && $token === $this->orchestyApiKey)) {
+            $this->manager->ensureSystemToken($result[ApiTokenManager::CREATED_TOKEN]->getKey());
+        }
         if ($result[ApiTokenManager::CREATED_TOKEN_IS_NEW]) {
             $msg = 'New api token generated: %s';
         } else {

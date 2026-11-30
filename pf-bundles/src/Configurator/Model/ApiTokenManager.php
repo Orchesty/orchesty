@@ -11,8 +11,11 @@ use Exception;
 use Hanaboso\CommonsBundle\Database\Locator\DatabaseManagerLocator;
 use Hanaboso\MongoDataGrid\GridRequestDtoInterface;
 use Hanaboso\PipesFramework\Configurator\Document\ApiToken;
+use Hanaboso\PipesFramework\Configurator\Enum\ApiTokenScopesEnum;
+use Hanaboso\PipesFramework\Configurator\Exception\ApiTokenException;
 use Hanaboso\PipesFramework\Configurator\Model\Filters\ApiTokenFilter;
 use Hanaboso\PipesFramework\Configurator\Repository\ApiTokenRepository;
+use Hanaboso\PipesFramework\HbPFApiGatewayBundle\Controller\ApplicationController;
 
 /**
  * Class ApiTokenManager
@@ -24,6 +27,8 @@ final class ApiTokenManager
 
     public const string CREATED_TOKEN        = 'token';
     public const string CREATED_TOKEN_IS_NEW = 'isNew';
+
+    public const int REPLACED_SYSTEM_TOKEN_TTL_HOURS = 24;
 
     /**
      * @var ObjectRepository<ApiToken>&ApiTokenRepository
@@ -113,13 +118,56 @@ final class ApiTokenManager
     }
 
     /**
+     * Marks the token with the given key as the instance's worker key, creating it with all scopes when it's missing
+     *
+     * @param string $key
+     *
+     * @return ApiToken
+     * @throws Exception
+     */
+    public function ensureSystemToken(string $key): ApiToken
+    {
+        $apiToken = $this->repository->findOneBy([ApiToken::KEY => $key]);
+        if (!$apiToken) {
+            $apiToken = (new ApiToken())
+                ->setKey($key)
+                ->setUser(ApplicationController::SYSTEM_USER)
+                ->setScopes(array_column(ApiTokenScopesEnum::cases(), 'value'));
+            $this->dm->persist($apiToken);
+        }
+
+        $apiToken->setSystem(TRUE)->setExpireAt(NULL);
+        $this->dm->flush();
+
+        $this->repository
+            ->createQueryBuilder()
+            ->updateMany()
+            ->field(ApiToken::KEY)->notEqual($key)
+            ->field(ApiToken::SYSTEM)->equals(TRUE)
+            ->field(ApiToken::SYSTEM)->set(FALSE)
+            ->field(ApiToken::EXPIRE_AT)->set(new DateTime(sprintf('+%d hours', self::REPLACED_SYSTEM_TOKEN_TTL_HOURS)))
+            ->getQuery()
+            ->execute();
+
+        return $apiToken;
+    }
+
+    /**
      * @param ApiToken $apiToken
      *
      * @return ApiToken
+     * @throws ApiTokenException
      * @throws MongoDBException
      */
     public function delete(ApiToken $apiToken): ApiToken
     {
+        if ($apiToken->isSystem()) {
+            throw new ApiTokenException(
+                'This is the system token that workers use to connect to Orchesty, so it can\'t be deleted.',
+                ApiTokenException::SYSTEM_TOKEN_DELETE,
+            );
+        }
+
         $this->dm->remove($apiToken);
         $this->dm->flush();
 

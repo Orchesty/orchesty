@@ -15,6 +15,7 @@ use Hanaboso\PipesFramework\HbPFApiGatewayBundle\Controller\ApplicationControlle
 use Hanaboso\Utils\String\Json;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PipesFrameworkTests\ControllerTestCaseAbstract;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -293,6 +294,46 @@ final class ApplicationControllerTest extends ControllerTestCaseAbstract
         $dm?->flush();
         $this->assertResponse(__DIR__ . '/data/ApplicationController/runSynchronousActionsRequest.json');
         $dm?->getRepository(ApiToken::class)->clear();
+    }
+
+    /**
+     * @param string $method
+     * @param string $url
+     *
+     * @throws Exception
+     */
+    #[DataProvider('anonymousRequestProvider')]
+    public function testAnonymousRequestIsRejected(string $method, string $url): void
+    {
+        $this->createApplication();
+
+        $this->client->request($method, $url, content: '{}');
+
+        self::assertSame(401, $this->client->getResponse()->getStatusCode(), sprintf('%s %s', $method, $url));
+        self::assertNotNull(
+            $this->dm->getRepository(ApplicationInstall::class)->findOneBy(['key' => 'null']),
+            'anonymous request must not touch the installed application',
+        );
+    }
+
+    /**
+     * @return mixed[]
+     */
+    public static function anonymousRequestProvider(): array
+    {
+        return [
+            'authorize'     => ['GET', '/api/applications/null/authorize?sdk=php-sdk&redirect_url=x'],
+            'change state'  => ['PUT', '/api/applications/null/change-state'],
+            'detail'        => ['GET', '/api/applications/null'],
+            'install'       => ['POST', '/api/applications/null'],
+            'installed'     => ['GET', '/api/applications/installed'],
+            'list'          => ['GET', '/api/applications'],
+            'password'      => ['PUT', '/api/applications/null/password'],
+            'sync'          => ['POST', '/api/applications/null/sync/test?sdk=php-sdk'],
+            'uninstall'     => ['DELETE', '/api/applications/null'],
+            'update'        => ['PUT', '/api/applications/null'],
+            'usage stats'   => ['POST', '/api/usage-stats/emit-event'],
+        ];
     }
 
     /**

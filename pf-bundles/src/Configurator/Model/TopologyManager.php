@@ -23,7 +23,6 @@ use Hanaboso\PipesFramework\Application\Manager\WebhookConfigManager;
 use Hanaboso\PipesFramework\Configurator\Cron\CronManager;
 use Hanaboso\PipesFramework\Configurator\Document\ApiToken;
 use Hanaboso\PipesFramework\Configurator\Document\Sdk;
-use Hanaboso\PipesFramework\Configurator\Enum\ApiTokenScopesEnum;
 use Hanaboso\PipesFramework\Configurator\Exception\TopologyException;
 use Hanaboso\PipesFramework\Database\Document\Embed\EmbedNode;
 use Hanaboso\PipesFramework\Database\Document\Node;
@@ -39,6 +38,7 @@ use Hanaboso\PipesFramework\Utils\Dto\Schema;
 use Hanaboso\PipesFramework\Utils\TopologySchemaUtils;
 use Hanaboso\Utils\Cron\CronParser;
 use Hanaboso\Utils\Exception\EnumException;
+use Hanaboso\Utils\Exception\PipesFrameworkException;
 use Hanaboso\Utils\String\Strings;
 use Hanaboso\Utils\Traits\UrlBuilderTrait;
 use JsonException;
@@ -343,7 +343,9 @@ class TopologyManager
      */
     public function saveTopologyJsonSchema(Topology $topology, array $data, ?string $forceHost = NULL): Topology
     {
-        $sdkUrlMap       = $forceHost !== NULL ? $this->getForcedSdkUrlMap($data, $forceHost) : $this->getSdkUrlMap();
+        $sdkUrlMap       = $forceHost !== NULL
+            ? $this->getForcedSdkUrlMap($data, $forceHost)
+            : $this->getSdkUrlMap($data);
         $newSchemaObject = TopologySchemaUtils::getSchemaObjectFromJson($data, $sdkUrlMap);
         $newSchemaSha256 = TopologySchemaUtils::getIndexHash($newSchemaObject, $this->checkInfiniteLoop);
 
@@ -389,7 +391,7 @@ class TopologyManager
      */
     public function checkTopologyJsonSchemaIsSame(Topology $topology, array $data): bool
     {
-        $sdkUrlMap = $this->getSdkUrlMap();
+        $sdkUrlMap = $this->getSdkUrlMap($data);
 
         $oldSchemaObject = TopologySchemaUtils::getSchemaObjectFromJson($topology->getJson(), $sdkUrlMap);
         $newSchemaObject = TopologySchemaUtils::getSchemaObjectFromJson($data, $sdkUrlMap);
@@ -611,13 +613,7 @@ class TopologyManager
      */
     public function getHeadersForTopologyRunRequest(): array
     {
-        $apiTokenRepository = $this->dm->getRepository(ApiToken::class);
-        $apiToken           = $apiTokenRepository->findOneBy(
-            [
-                'scopes' => ApiTokenScopesEnum::TOPOLOGY_RUN,
-                'user'   => ApplicationController::SYSTEM_USER,
-            ],
-        );
+        $apiToken = $this->dm->getRepository(ApiToken::class)->findSystemToken();
 
         if ($apiToken) {
             return [
@@ -766,18 +762,68 @@ class TopologyManager
     }
 
     /**
+     * @param mixed[] $data
+     *
      * @return mixed[] worker name => SDK URL
+     * @throws TopologyException
      */
-    private function getSdkUrlMap(): array
+    private function getSdkUrlMap(array $data): array
     {
-        $map       = [];
-        $proxyHost = $this->getTunnelProxyHostWithoutScheme();
+        $map         = [];
+        $proxyHost   = $this->getTunnelProxyHostWithoutScheme();
+        $usedWorkers = $this->getUsedWorkers($data);
 
         foreach ($this->dm->getRepository(Sdk::class)->findAll() as $sdk) {
-            $map[$sdk->getName()] = $sdk->isTunnel() ? $proxyHost : $sdk->getUrl();
+            if ($sdk->isTunnel()) {
+                $map[$sdk->getName()] = $proxyHost;
+
+                continue;
+            }
+
+            try {
+                SdkUrlValidator::validate($sdk->getUrl());
+            } catch (PipesFrameworkException $e) {
+                if (isset($usedWorkers[$sdk->getName()])) {
+                    throw new TopologyException(
+                        sprintf(
+                            'SDK "%s" used by the topology has an invalid URL. %s',
+                            $sdk->getName(),
+                            $e->getMessage(),
+                        ),
+                        TopologyException::INVALID_SDK_URL,
+                        $e,
+                    );
+                }
+
+                $this->logger->error($e->getMessage(), ['sdk' => $sdk->getName()]);
+
+                continue;
+            }
+
+            $map[$sdk->getName()] = $sdk->getUrl();
         }
 
         return $map;
+    }
+
+    /**
+     * @param mixed[] $data
+     *
+     * @return array<string, bool>
+     */
+    private function getUsedWorkers(array $data): array
+    {
+        $workers = [];
+        $nodes   = is_array($data['nodes'] ?? NULL) ? $data['nodes'] : [];
+
+        foreach ($nodes as $node) {
+            $worker = is_array($node) && is_array($node['action'] ?? NULL) ? $node['action']['worker'] ?? NULL : NULL;
+            if (is_string($worker) && $worker !== '') {
+                $workers[$worker] = TRUE;
+            }
+        }
+
+        return $workers;
     }
 
     /**

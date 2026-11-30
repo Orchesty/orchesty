@@ -85,6 +85,8 @@ final class SdkController extends AbstractController
             return $this->getResponse($this->handler->update($id, $request->request->all()));
         } catch (DocumentNotFoundException | MongoDBException $e) {
             return $this->getErrorResponse($e, 404);
+        } catch (PipesFrameworkException $e) {
+            return $this->getErrorResponse($e, 400);
         }
     }
 

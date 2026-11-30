@@ -29,6 +29,7 @@ class ApiToken
     public const string KEY       = 'key';
     public const string EXPIRE_AT = 'expireAt';
     public const string SCOPES    = 'scopes';
+    public const string SYSTEM    = 'system';
 
     // Not in ApiTokenScopesEnum, so the API and the CLI can't put it on a key
     public const string PULSE_INTERNAL_SCOPE = 'pulse:internal';
@@ -56,6 +57,14 @@ class ApiToken
      */
     #[ODM\Field(type: 'collection')]
     private array $scopes;
+
+    /**
+     * The instance's worker key (ORCHESTY_API_KEY): workers and bridges authenticate with it, so it can't be deleted
+     *
+     * @var bool
+     */
+    #[ODM\Field(type: 'bool')]
+    private bool $system = FALSE;
 
     /**
      * ApiToken constructor.
@@ -148,6 +157,26 @@ class ApiToken
     }
 
     /**
+     * @return bool
+     */
+    public function isSystem(): bool
+    {
+        return $this->system;
+    }
+
+    /**
+     * @param bool $system
+     *
+     * @return ApiToken
+     */
+    public function setSystem(bool $system): self
+    {
+        $this->system = $system;
+
+        return $this;
+    }
+
+    /**
      * @return mixed[]
      */
     public function toArray(): array
@@ -158,8 +187,19 @@ class ApiToken
             self::ID        => $this->id,
             self::KEY       => $this->key,
             self::SCOPES    => implode(',', $this->scopes),
+            self::SYSTEM    => $this->system,
             self::USER      => $this->user,
         ];
+    }
+
+    /**
+     * @param string $key
+     *
+     * @return string
+     */
+    public static function maskKey(string $key): string
+    {
+        return sprintf('****%s', substr($key, -4));
     }
 
 }

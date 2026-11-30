@@ -2,8 +2,14 @@
 
 namespace PipesFrameworkTests\Integration\Command;
 
+use DateTime;
 use Doctrine\ODM\MongoDB\DocumentManager;
+use Exception;
+use Hanaboso\PipesFramework\Configurator\Document\ApiToken;
 use Hanaboso\PipesFramework\Configurator\Document\TopologyProgress;
+use Hanaboso\PipesFramework\Configurator\Enum\ApiTokenScopesEnum;
+use Hanaboso\PipesFramework\Configurator\Model\ApiTokenManager;
+use Hanaboso\PipesFramework\HbPFApiGatewayBundle\Controller\ApplicationController;
 use Hanaboso\PipesFramework\HbPFConfiguratorBundle\Command\MigrationsMigrateCommand;
 use Hanaboso\PipesFramework\Metrics\Document\BridgesMetrics;
 use Hanaboso\PipesFramework\Metrics\Document\ConnectorsMetrics;
@@ -27,6 +33,7 @@ use Symfony\Component\HttpKernel\KernelInterface;
  * @package PipesFrameworkTests\Integration\Command
  */
 #[CoversClass(MigrationsMigrateCommand::class)]
+#[CoversClass(ApiTokenManager::class)]
 final class MigrateCommandTest extends DatabaseTestCaseAbstract
 {
 
@@ -177,6 +184,116 @@ final class MigrateCommandTest extends DatabaseTestCaseAbstract
         foreach ($this->migrateHourlyExpireIndexes(604_800) as $expireIndex) {
             self::assertSame(604_800, $expireIndex['expireAfterSeconds']);
         }
+    }
+
+    /**
+     * @return void
+     * @throws Exception
+     */
+    public function testExecuteMarksSystemApiToken(): void
+    {
+        $worker = (new ApiToken())
+            ->setKey('worker-key')
+            ->setUser(ApplicationController::SYSTEM_USER)
+            ->setScopes([ApiTokenScopesEnum::TOPOLOGY_RUN->value, ApiTokenScopesEnum::WORKER_ALL->value]);
+        $custom = (new ApiToken())
+            ->setKey('custom-key')
+            ->setUser(ApplicationController::SYSTEM_USER)
+            ->setScopes([ApiTokenScopesEnum::WORKER_ALL->value]);
+        $this->dm->persist($worker);
+        $this->dm->flush();
+        $this->dm->persist($custom);
+        $this->dm->flush();
+
+        $tester = $this->createCommandTester();
+        $tester->execute(['command' => 'migrations:migrate']);
+
+        self::assertStringContainsString('DONE mark_system_api_token', $tester->getDisplay());
+
+        $this->dm->clear();
+        $repository = $this->dm->getRepository(ApiToken::class);
+
+        /** @var ApiToken $worker */
+        $worker = $repository->findOneBy([ApiToken::KEY => 'worker-key']);
+        /** @var ApiToken $custom */
+        $custom = $repository->findOneBy([ApiToken::KEY => 'custom-key']);
+
+        self::assertTrue($worker->isSystem());
+        self::assertFalse($custom->isSystem());
+    }
+
+    /**
+     * @return void
+     * @throws Exception
+     */
+    public function testExecuteMarksSystemApiTokenOnEveryRun(): void
+    {
+        $worker = (new ApiToken())
+            ->setKey('worker-key')
+            ->setUser(ApplicationController::SYSTEM_USER)
+            ->setScopes([ApiTokenScopesEnum::TOPOLOGY_RUN->value, ApiTokenScopesEnum::WORKER_ALL->value]);
+        $this->dm->persist($worker);
+        $this->dm->flush();
+
+        $tester = $this->createCommandTester();
+        $tester->execute(['command' => 'migrations:migrate']);
+
+        $this->dm->clear();
+        /** @var ApiToken $worker */
+        $worker = $this->dm->getRepository(ApiToken::class)->findOneBy([ApiToken::KEY => 'worker-key']);
+        self::assertTrue($worker->isSystem());
+        $worker->setSystem(FALSE);
+        $this->dm->flush();
+        $this->dm->clear();
+
+        $tester = $this->createCommandTester();
+        $tester->execute(['command' => 'migrations:migrate']);
+
+        self::assertSame(0, $tester->getStatusCode());
+        self::assertStringContainsString('DONE mark_system_api_token', $tester->getDisplay());
+        self::assertStringNotContainsString('SKIP mark_system_api_token', $tester->getDisplay());
+
+        $this->dm->clear();
+        self::assertSame('worker-key', $this->dm->getRepository(ApiToken::class)->findSystemToken()?->getKey());
+    }
+
+    /**
+     * @return void
+     * @throws Exception
+     */
+    public function testExecuteExpiresReplacedSystemApiToken(): void
+    {
+        $previous = (new ApiToken())
+            ->setKey('previous-system-key')
+            ->setUser(ApplicationController::SYSTEM_USER)
+            ->setScopes([ApiTokenScopesEnum::WORKER_ALL->value])
+            ->setSystem(TRUE);
+        $custom   = (new ApiToken())
+            ->setKey('custom-key')
+            ->setUser(ApplicationController::SYSTEM_USER)
+            ->setScopes([ApiTokenScopesEnum::WORKER_ALL->value]);
+        $this->dm->persist($previous);
+        $this->dm->persist($custom);
+        $this->dm->flush();
+
+        /** @var ApiTokenManager $manager */
+        $manager = self::getContainer()->get('hbpf.configurator.manager.api_token');
+        $manager->ensureSystemToken('new-system-key');
+
+        $this->dm->clear();
+        $repository = $this->dm->getRepository(ApiToken::class);
+
+        /** @var ApiToken $previous */
+        $previous = $repository->findOneBy([ApiToken::KEY => 'previous-system-key']);
+        /** @var ApiToken $custom */
+        $custom = $repository->findOneBy([ApiToken::KEY => 'custom-key']);
+
+        self::assertFalse($previous->isSystem());
+        self::assertNotNull($previous->getExpireAt());
+        self::assertGreaterThan(new DateTime('+23 hours'), $previous->getExpireAt());
+        self::assertLessThan(new DateTime('+25 hours'), $previous->getExpireAt());
+        self::assertNull($custom->getExpireAt());
+        self::assertSame('new-system-key', $repository->findSystemToken()?->getKey());
     }
 
     /**

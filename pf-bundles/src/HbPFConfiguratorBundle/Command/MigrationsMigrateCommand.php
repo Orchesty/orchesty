@@ -4,8 +4,11 @@ namespace Hanaboso\PipesFramework\HbPFConfiguratorBundle\Command;
 
 use Closure;
 use Doctrine\ODM\MongoDB\DocumentManager;
+use Exception;
+use Hanaboso\PipesFramework\Configurator\Document\ApiToken;
 use Hanaboso\PipesFramework\Configurator\Document\HourlyMultiCounterAggregate;
 use Hanaboso\PipesFramework\Configurator\Document\TopologyProgress;
+use Hanaboso\PipesFramework\Configurator\Model\ApiTokenManager;
 use Hanaboso\PipesFramework\Metrics\Document\BridgesMetrics;
 use Hanaboso\PipesFramework\Metrics\Document\ConnectorsMetrics;
 use Hanaboso\PipesFramework\Metrics\Document\HourlyConnectorsAggregate;
@@ -31,6 +34,8 @@ class MigrationsMigrateCommand extends Command
     private const string NAME       = 'migrations:migrate';
     private const string COLLECTION = 'migrations';
 
+    private const string SYSTEM_API_TOKEN_STEP = 'mark_system_api_token';
+
     private const int NAMESPACE_NOT_FOUND    = 26;
     private const int INDEX_NOT_FOUND        = 27;
     private const int INDEX_OPTIONS_CONFLICT = 85;
@@ -42,8 +47,15 @@ class MigrationsMigrateCommand extends Command
      *
      * @param DocumentManager $dm
      * @param DocumentManager $metricsDm
+     * @param ApiTokenManager $apiTokenManager
+     * @param string|null     $orchestyApiKey
      */
-    public function __construct(protected readonly DocumentManager $dm, protected readonly DocumentManager $metricsDm)
+    public function __construct(
+        protected readonly DocumentManager $dm,
+        protected readonly DocumentManager $metricsDm,
+        private readonly ApiTokenManager $apiTokenManager,
+        private readonly ?string $orchestyApiKey = NULL,
+    )
     {
         parent::__construct();
     }
@@ -89,6 +101,15 @@ class MigrationsMigrateCommand extends Command
 
                 return self::FAILURE;
             }
+        }
+
+        try {
+            $this->markSystemApiToken();
+            $output->writeln(sprintf(' DONE %s', self::SYSTEM_API_TOKEN_STEP));
+        } catch (Throwable $e) {
+            $output->writeln(sprintf(' FAIL %s (%s)', self::SYSTEM_API_TOKEN_STEP, $e->getMessage()));
+
+            return self::FAILURE;
         }
 
         return self::SUCCESS;
@@ -139,6 +160,24 @@ class MigrationsMigrateCommand extends Command
             if (!in_array($e->getCode(), self::NAMESPACE_OR_INDEX_NOT_FOUND, TRUE)) {
                 throw $e;
             }
+        }
+    }
+
+    /**
+     * Marks the worker key (ORCHESTY_API_KEY) as the system token and recreates it when it was deleted
+     *
+     * @return void
+     * @throws Exception
+     */
+    private function markSystemApiToken(): void
+    {
+        $key = trim($this->orchestyApiKey ?? '');
+        if ($key === '') {
+            $key = $this->dm->getRepository(ApiToken::class)->findSystemToken()?->getKey() ?? '';
+        }
+
+        if ($key !== '') {
+            $this->apiTokenManager->ensureSystemToken($key);
         }
     }
 

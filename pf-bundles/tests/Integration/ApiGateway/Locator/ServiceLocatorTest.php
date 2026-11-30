@@ -12,6 +12,7 @@ use Hanaboso\CommonsBundle\Transport\Curl\Dto\ResponseDto;
 use Hanaboso\PipesFramework\ApiGateway\Locator\ServiceLocator;
 use Hanaboso\PipesFramework\Configurator\Document\Sdk;
 use Hanaboso\PipesFramework\Configurator\Enum\NodeImplementationEnum;
+use Hanaboso\Utils\Exception\PipesFrameworkException;
 use Hanaboso\Utils\String\Base64;
 use Hanaboso\Utils\String\Json;
 use LogicException;
@@ -117,6 +118,16 @@ final class ServiceLocatorTest extends DatabaseTestCaseAbstract
             'https://worker.example.com/applications',
             $this->getRequestedSdkUrl('https://worker.example.com'),
         );
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testGetAppsSkipsInvalidSdkUrl(): void
+    {
+        self::assertSame('', $this->getRequestedSdkUrl('http://topology-api:8080/v1/api/topologies/1?'));
+        self::assertSame('', $this->getRequestedSdkUrl('http://worker-sys-worker:80/document/Node#'));
+        self::assertSame('', $this->getRequestedSdkUrl('gopher://127.0.0.1:6379'));
     }
 
     /**
@@ -395,6 +406,71 @@ final class ServiceLocatorTest extends DatabaseTestCaseAbstract
 
         self::expectException(LogicException::class);
         $this->createLocator($dto)->runSyncActions($req, 'key', 'name', 'someMethod');
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testRunSyncActionsRejectsDotSegments(): void
+    {
+        $sdk = (new Sdk())->setName('dots')->setUrl('topology-api:8080/v1/api/topologies/1');
+        $this->dm->persist($sdk);
+        $this->dm->flush();
+
+        $curl = self::createMock(CurlManager::class);
+        $curl->expects(self::never())->method('send');
+
+        $locator = new ServiceLocator(
+            $this->dm,
+            $curl,
+            $this->createMock(RedirectInterface::class),
+            self::getContainer()->getParameter('backendHost'),
+        );
+        $locator->setLogger(new NullLogger());
+
+        foreach ([['..', '..'], ['key', '%2E%2E'], ['.', 'method']] as [$key, $method]) {
+            $request = new Request();
+            $request->setMethod('post');
+
+            try {
+                $locator->runSyncActions($request, $key, 'dots', $method);
+                self::fail(sprintf('Path with key "%s" and method "%s" should be rejected.', $key, $method));
+            } catch (PipesFrameworkException $e) {
+                self::assertSame(PipesFrameworkException::WRONG_VALUE, $e->getCode());
+            }
+        }
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testSdkRequestsDoNotFollowRedirects(): void
+    {
+        $sdk = (new Sdk())->setName('redirects')->setUrl('worker');
+        $this->dm->persist($sdk);
+        $this->dm->flush();
+
+        $options = [];
+        $curl    = self::createMock(CurlManager::class);
+        $curl->method('send')->willReturnCallback(
+            static function (RequestDto $dto, array $sendOptions) use (&$options): ResponseDto {
+                self::assertSame('http://worker/applications', (string) $dto->getUri(TRUE));
+                $options = $sendOptions;
+
+                return new ResponseDto(200, '', Json::encode(['items' => []]), []);
+            },
+        );
+
+        $locator = new ServiceLocator(
+            $this->dm,
+            $curl,
+            $this->createMock(RedirectInterface::class),
+            self::getContainer()->getParameter('backendHost'),
+        );
+        $locator->setLogger(new NullLogger());
+        $locator->getApps('redirects');
+
+        self::assertFalse($options['allow_redirects'] ?? TRUE);
     }
 
     /**

@@ -13,7 +13,9 @@ use Hanaboso\CommonsBundle\Transport\Curl\CurlManager;
 use Hanaboso\CommonsBundle\Transport\Curl\Dto\RequestDto;
 use Hanaboso\PipesFramework\Configurator\Document\Sdk;
 use Hanaboso\PipesFramework\Configurator\Enum\NodeImplementationEnum;
+use Hanaboso\PipesFramework\Configurator\Model\SdkUrlValidator;
 use Hanaboso\PipesFramework\Configurator\Repository\SdkRepository;
+use Hanaboso\Utils\Exception\PipesFrameworkException;
 use Hanaboso\Utils\String\Base64;
 use Hanaboso\Utils\String\Json;
 use Hanaboso\Utils\Traits\LoggerTrait;
@@ -60,6 +62,8 @@ final class ServiceLocator implements LoggerAwareInterface
     private const string APPLICATIONS   = 'applications';
 
     private const int ACTION_LIST_TIMEOUT = 3;
+
+    private const array SDK_REQUEST_OPTIONS = ['allow_redirects' => FALSE];
 
     /**
      * @var ObjectRepository<Sdk>&SdkRepository
@@ -528,7 +532,7 @@ final class ServiceLocator implements LoggerAwareInterface
                             CurlManager::METHOD_GET,
                             new ProcessDto(),
                         );
-                        $n[$name][$type] = $this->curlManager->send($dto)->getJsonBody();
+                        $n[$name][$type] = $this->curlManager->send($dto, self::SDK_REQUEST_OPTIONS)->getJsonBody();
                     } catch (Throwable) {
                         $n[$name][$type] = [];
                     }
@@ -589,6 +593,7 @@ final class ServiceLocator implements LoggerAwareInterface
      *
      * @return array{status: int, body: mixed[]}
      * @throws CurlException
+     * @throws PipesFrameworkException
      */
     public function runAction(string $sdkName, string $key, array $input, string $identity): array
     {
@@ -613,7 +618,7 @@ final class ServiceLocator implements LoggerAwareInterface
             ['Content-Type' => 'application/json'],
         ))->setBody(Json::encode(['identity' => $identity, 'sdk' => $sdk->getName(), 'input' => (object) $input]));
 
-        $response = $this->curlManager->send($dto);
+        $response = $this->curlManager->send($dto, self::SDK_REQUEST_OPTIONS);
 
         try {
             $body = $response->getJsonBody();
@@ -725,7 +730,7 @@ final class ServiceLocator implements LoggerAwareInterface
                         CurlManager::METHOD_GET,
                         new ProcessDto(),
                     ),
-                    ['timeout' => self::ACTION_LIST_TIMEOUT],
+                    [...self::SDK_REQUEST_OPTIONS, 'timeout' => self::ACTION_LIST_TIMEOUT],
                 );
             } catch (Throwable) {
                 continue;
@@ -831,7 +836,7 @@ final class ServiceLocator implements LoggerAwareInterface
                 $dto->setBody(Json::encode($body));
             }
 
-            $res = $this->curlManager->send($dto);
+            $res = $this->curlManager->send($dto, self::SDK_REQUEST_OPTIONS);
             if (in_array($res->getStatusCode(), [200, 201], TRUE)) {
                 if($allowOriginalResponse){
                     $out[] = $res->getBody();
@@ -881,29 +886,42 @@ final class ServiceLocator implements LoggerAwareInterface
      * @param string $path
      *
      * @return string
+     * @throws PipesFrameworkException
      */
     private function buildSdkUrl(Sdk $sdk, string $path): string
     {
-        $base = $this->withDefaultScheme($this->getSdkBaseUrl($sdk));
         $path = ltrim($path, '/');
+        $this->assertNoDotSegments($path);
 
-        return $sdk->isTunnel()
-            ? sprintf('%s/call/%s/%s', $base, $sdk->getName(), $path)
-            : sprintf('%s/%s', $base, $path);
+        if ($sdk->isTunnel()) {
+            return sprintf(
+                '%s/call/%s/%s',
+                SdkUrlValidator::withDefaultScheme($this->tunnelProxyHost),
+                $sdk->getName(),
+                $path,
+            );
+        }
+
+        return sprintf('%s/%s', SdkUrlValidator::validate($sdk->getUrl()), $path);
     }
 
     /**
-     * @param string $url
+     * @param string $path
      *
-     * @return string
+     * @throws PipesFrameworkException
      */
-    private function withDefaultScheme(string $url): string
+    private function assertNoDotSegments(string $path): void
     {
-        if ($url === '' || preg_match('#^[a-z][a-z0-9+.-]*://#i', $url) === 1) {
-            return $url;
-        }
+        $pathWithoutQuery = explode('?', $path, 2)[0];
 
-        return sprintf('http://%s', ltrim($url, '/'));
+        foreach (explode('/', $pathWithoutQuery) as $segment) {
+            if (in_array(rawurldecode($segment), ['.', '..'], TRUE)) {
+                throw new PipesFrameworkException(
+                    sprintf('SDK request path "%s" must not contain "." or ".." segments.', $path),
+                    PipesFrameworkException::WRONG_VALUE,
+                );
+            }
+        }
     }
 
     /**

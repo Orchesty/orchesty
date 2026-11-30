@@ -40,7 +40,17 @@ final class ApiTokenHandler
      */
     public function getAllBy(GridRequestDtoInterface $dto): array
     {
-        $items = $this->manager->getAllBy($dto);
+        $items = array_map(
+            static function (array $item): array {
+                $item[ApiToken::SYSTEM] = (bool) ($item[ApiToken::SYSTEM] ?? FALSE);
+                if ($item[ApiToken::SYSTEM]) {
+                    $item[ApiToken::KEY] = ApiToken::maskKey((string) ($item[ApiToken::KEY] ?? ''));
+                }
+
+                return $item;
+            },
+            $this->manager->getAllBy($dto),
+        );
 
         return $this->getGridResponse($dto, $items);
     }

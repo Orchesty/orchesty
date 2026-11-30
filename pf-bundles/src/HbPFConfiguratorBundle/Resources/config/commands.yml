@@ -28,6 +28,7 @@ services:
         class: Hanaboso\PipesFramework\HbPFConfiguratorBundle\Command\CreateApiTokenCommand
         arguments:
             - '@hbpf.configurator.manager.api_token'
+            - '%env(default::ORCHESTY_API_KEY)%'
         tags:
             - { name: console.command, command: 'api-token:create' }
 
@@ -58,6 +59,8 @@ services:
         arguments:
             - '@doctrine_mongodb.odm.default_document_manager'
             - '@doctrine_mongodb.odm.metrics_document_manager'
+            - '@hbpf.configurator.manager.api_token'
+            - '%env(default::ORCHESTY_API_KEY)%'
         tags:
             - { name: console.command, command: 'migrations:migrate' }
 
