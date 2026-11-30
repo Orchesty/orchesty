@@ -8,6 +8,8 @@ worker-api:test:
   extends:
     - .base-test
     - .base-worker-api
+  variables:
+    TEST_LANE: lane-1
 
 worker-api:build:
   stage: build

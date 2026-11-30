@@ -1,15 +1,17 @@
 import assert from 'assert';
 import supertest from 'supertest';
-import { init, IServices } from '../../src';
+import { createClients, IClients, init, IServices } from '../../src';
 import { ORCHESTY_API_KEY } from '../../src/authorization/AuthorizationMiddleware';
 import { ScopeEnum } from '../../src/authorization/ScopeEnum';
 import { mongoOptions } from '../../src/config/Config';
 
+let clients: IClients;
 let services: IServices;
 
 describe('Tests for logs router', () => {
     beforeAll(async () => {
-        services = await init();
+        clients = createClients();
+        services = await init(clients);
     });
 
     beforeEach(async () => {
@@ -17,8 +19,8 @@ describe('Tests for logs router', () => {
     });
 
     afterAll(async () => {
-        await services.loki.close();
-        await services.mongo.disconnect();
+        await clients.loki.close();
+        await clients.mongo.disconnect();
     });
 
     it('logs - empty headers (unauthorized)', async () => {

@@ -29,7 +29,6 @@ export default class Mongo {
 
         try {
             await client.connect();
-            await client.close();
 
             const result = await this.client.db().command({ ping: 1 }) as { ok: number };
             if (result.ok) {
@@ -40,6 +39,8 @@ export default class Mongo {
         } catch (e) {
             logger.error(`Mongo error: [${e}]`);
             return false;
+        } finally {
+            await client.close();
         }
     }
 

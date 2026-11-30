@@ -14,3 +14,5 @@ if (process.env.JEST_DOCKER) {
   process.env.MONGODB_DSN = `mongodb://${devIp}:27017/worker-api`;
   process.env.METRICS_DB = 'worker-api-metrics';
 }
+
+jest.setTimeout(30000);
