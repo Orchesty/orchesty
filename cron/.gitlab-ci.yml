@@ -8,6 +8,8 @@ cron:test:
   extends:
     - .base-test
     - .base-cron
+  variables:
+    TEST_LANE: lane-2
 
 cron:build:
   stage: build
