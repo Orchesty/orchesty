@@ -11,6 +11,7 @@ use Exception;
 use Hanaboso\CommonsBundle\Database\Locator\DatabaseManagerLocator;
 use Hanaboso\MongoDataGrid\GridRequestDtoInterface;
 use Hanaboso\PipesFramework\Configurator\Document\ApiToken;
+use Hanaboso\PipesFramework\Configurator\Document\Sdk;
 use Hanaboso\PipesFramework\Configurator\Enum\ApiTokenScopesEnum;
 use Hanaboso\PipesFramework\Configurator\Exception\ApiTokenException;
 use Hanaboso\PipesFramework\Configurator\Model\Filters\ApiTokenFilter;
@@ -29,6 +30,19 @@ final class ApiTokenManager
     public const string CREATED_TOKEN_IS_NEW = 'isNew';
 
     public const int REPLACED_SYSTEM_TOKEN_TTL_HOURS = 24;
+
+    // Not the system user: the limiter takes the first system user key as the system token
+    public const string SDK_TOKEN_USER_PREFIX = 'sdk:';
+
+    // What a worker needs: Worker API (documents, logs, metrics), topology runs and actions, but not
+    // `applications:all`, so a worker key can't read application settings or use MCP
+    public const array SDK_TOKEN_SCOPES = [
+        ApiTokenScopesEnum::WORKER_ALL->value,
+        ApiTokenScopesEnum::TOPOLOGY_RUN->value,
+        ApiTokenScopesEnum::ACTIONS_RUN->value,
+        ApiTokenScopesEnum::LOG_WRITE->value,
+        ApiTokenScopesEnum::METRIC_WRITE->value,
+    ];
 
     /**
      * @var ObjectRepository<ApiToken>&ApiTokenRepository
@@ -153,6 +167,50 @@ final class ApiTokenManager
     }
 
     /**
+     * Returns the worker's own key, creating it when the worker doesn't have one yet
+     *
+     * @param Sdk $sdk
+     *
+     * @return ApiToken
+     * @throws Exception
+     */
+    public function getOrCreateSdkToken(Sdk $sdk): ApiToken
+    {
+        /** @var ApiToken|null $apiToken */
+        $apiToken = $this->repository->findOneBy([ApiToken::SDK => $sdk->getId()]);
+        if ($apiToken) {
+            return $apiToken;
+        }
+
+        $apiToken = (new ApiToken())
+            ->setKey(hash('sha256', random_bytes(60)))
+            ->setUser(sprintf('%s%s', self::SDK_TOKEN_USER_PREFIX, $sdk->getId()))
+            ->setScopes(self::SDK_TOKEN_SCOPES)
+            ->setSdk($sdk->getId());
+
+        $this->dm->persist($apiToken);
+        $this->dm->flush();
+
+        return $apiToken;
+    }
+
+    /**
+     * @param string $sdkId
+     *
+     * @return void
+     * @throws MongoDBException
+     */
+    public function deleteSdkTokens(string $sdkId): void
+    {
+        $this->repository
+            ->createQueryBuilder()
+            ->remove()
+            ->field(ApiToken::SDK)->equals($sdkId)
+            ->getQuery()
+            ->execute();
+    }
+
+    /**
      * @param ApiToken $apiToken
      *
      * @return ApiToken
@@ -165,6 +223,13 @@ final class ApiTokenManager
             throw new ApiTokenException(
                 'This is the system token that workers use to connect to Orchesty, so it can\'t be deleted.',
                 ApiTokenException::SYSTEM_TOKEN_DELETE,
+            );
+        }
+
+        if ($apiToken->getSdk() !== NULL) {
+            throw new ApiTokenException(
+                'This key belongs to a worker, so it can\'t be deleted here. Delete the worker instead.',
+                ApiTokenException::SDK_TOKEN_DELETE,
             );
         }
 

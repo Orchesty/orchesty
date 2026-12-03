@@ -48,7 +48,8 @@ final class TopologyGeneratorBridge
     protected const string LIMITER_CORRELATION_URL = '%s/terminate/correlation-id/%s';
     protected const string LIMITER_SNAPSHOT_URL    = '%s/metrics/snapshot';
 
-    private const array HEADERS = ['Content-Type' => 'application/json'];
+    private const array  HEADERS        = ['Content-Type' => 'application/json'];
+    private const string API_KEY_HEADER = 'orchesty-api-key';
 
     /**
      * @var DocumentManager
@@ -99,7 +100,7 @@ final class TopologyGeneratorBridge
 
         $uri = sprintf(self::GENERATOR_TOPOLOGY_URL, $this->configs[self::TOPOLOGY_API], $topologyId);
         $dto = new RequestDto(new Uri($uri), CurlManager::METHOD_POST, new ProcessDto());
-        $dto->setBody($this->configFactory->create($nodes))->setHeaders(self::HEADERS);
+        $dto->setBody($this->configFactory->create($nodes))->setHeaders($this->getTopologyApiHeaders());
 
         return $this->curlManager->send($dto);
     }
@@ -114,7 +115,7 @@ final class TopologyGeneratorBridge
     {
         $uri = sprintf(self::BASE_TOPOLOGY_URL, $this->configs[self::TOPOLOGY_API], $topologyId);
         $dto = new RequestDto(new Uri($uri), CurlManager::METHOD_PUT, new ProcessDto());
-        $dto->setBody(Json::encode(['action' => 'start']))->setHeaders(self::HEADERS);
+        $dto->setBody(Json::encode(['action' => 'start']))->setHeaders($this->getTopologyApiHeaders());
 
         return $this->curlManager->send($dto);
     }
@@ -137,7 +138,7 @@ final class TopologyGeneratorBridge
 
         $uri = sprintf(self::BASE_TOPOLOGY_URL, $this->configs[self::TOPOLOGY_API], $topologyId);
         $dto = new RequestDto(new Uri($uri), CurlManager::METHOD_PUT, new ProcessDto());
-        $dto->setBody(Json::encode(['action' => 'stop']))->setHeaders(self::HEADERS);
+        $dto->setBody(Json::encode(['action' => 'stop']))->setHeaders($this->getTopologyApiHeaders());
 
         return $this->curlManager->send($dto);
     }
@@ -174,6 +175,7 @@ final class TopologyGeneratorBridge
     {
         $uri = sprintf(self::BASE_TOPOLOGY_URL, $this->configs[self::TOPOLOGY_API], $topologyId);
         $dto = new RequestDto(new Uri($uri), CurlManager::METHOD_DELETE, new ProcessDto());
+        $dto->setHeaders($this->getTopologyApiHeaders(FALSE));
 
         return $this->curlManager->send($dto);
     }
@@ -261,6 +263,28 @@ final class TopologyGeneratorBridge
      */
 
     /**
+     * Topology API accepts only requests with the instance's system key
+     *
+     * @param bool $withBody
+     *
+     * @return mixed[]
+     */
+    private function getTopologyApiHeaders(bool $withBody = TRUE): array
+    {
+        $headers = [self::API_KEY_HEADER => $this->getSystemApiKey()];
+
+        return $withBody ? array_merge(self::HEADERS, $headers) : $headers;
+    }
+
+    /**
+     * @return string
+     */
+    private function getSystemApiKey(): string
+    {
+        return $this->apiTokenRepository->findSystemToken()?->getKey() ?? '';
+    }
+
+    /**
      * @param string $topologyId
      * @param string $method
      * @param string $uriPath
@@ -270,14 +294,15 @@ final class TopologyGeneratorBridge
      */
     private function callTopologyBridge(string $topologyId, string $method, string $uriPath): array
     {
-        $uri         = sprintf(self::GET_TOPOLOGY_HOST_URL, $this->configs[self::TOPOLOGY_API], $topologyId);
-        $requestDto  = new RequestDto(new Uri($uri), CurlManager::METHOD_GET, new ProcessDto());
+        $uri        = sprintf(self::GET_TOPOLOGY_HOST_URL, $this->configs[self::TOPOLOGY_API], $topologyId);
+        $requestDto = new RequestDto(new Uri($uri), CurlManager::METHOD_GET, new ProcessDto());
+        $requestDto->setHeaders($this->getTopologyApiHeaders(FALSE));
         $responseDto = $this->curlManager->send($requestDto);
 
         if ($responseDto->getStatusCode() === 200) {
             $headers = [];
             if (str_starts_with($uriPath, 'api/')) {
-                $headers['orchesty-api-key'] = $this->apiTokenRepository->findSystemToken()?->getKey() ?? '';
+                $headers[self::API_KEY_HEADER] = $this->getSystemApiKey();
             }
 
             $res        = Json::decode($responseDto->getBody());

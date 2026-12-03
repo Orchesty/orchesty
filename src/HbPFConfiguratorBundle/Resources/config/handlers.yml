@@ -40,7 +40,7 @@ services:
         class: Hanaboso\PipesFramework\HbPFConfiguratorBundle\Handler\SdkHandler
         arguments:
             - '@hbpf.configurator.manager.sdk'
-            - '@doctrine_mongodb.odm.default_document_manager'
+            - '@hbpf.configurator.manager.api_token'
             - '%alpha_instance_id%'
             - '%instance_url_prefix%'
 
