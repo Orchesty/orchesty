@@ -41,10 +41,14 @@ func (m *mux) version1() {
 	v1 := m.Group("/v1", apiVersion("1", "0"))
 	{
 		v1.GET("/status", Wrap(func(c *ContextWrapper) { c.OK("ok") }, m.Sc))
-		v1.POST("/api/topologies/:topologyId", Wrap(handler.GenerateAction, m.Sc))
-		v1.GET("/api/topologies/:topologyId/host", Wrap(handler.HostAction, m.Sc))
-		v1.PUT("/api/topologies/:topologyId", Wrap(handler.RunStopAction, m.Sc))
-		v1.DELETE("/api/topologies/:topologyId", Wrap(handler.DeleteAction, m.Sc))
-		v1.GET("/api/topologies/:topologyId", Wrap(handler.InfoAction, m.Sc))
+	}
+
+	api := v1.Group("/api", apiKeyAuth(m.Sc.ApiKey))
+	{
+		api.POST("/topologies/:topologyId", Wrap(handler.GenerateAction, m.Sc))
+		api.GET("/topologies/:topologyId/host", Wrap(handler.HostAction, m.Sc))
+		api.PUT("/topologies/:topologyId", Wrap(handler.RunStopAction, m.Sc))
+		api.DELETE("/topologies/:topologyId", Wrap(handler.DeleteAction, m.Sc))
+		api.GET("/topologies/:topologyId", Wrap(handler.InfoAction, m.Sc))
 	}
 }

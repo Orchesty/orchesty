@@ -8,12 +8,18 @@ import (
 	"topology-generator/pkg/storage"
 )
 
+// ApiKeySvc returns the system key callers of this API must send, or an empty string when the instance has none
+type ApiKeySvc interface {
+	SystemApiKey() (string, error)
+}
+
 // ServiceContainer ServiceContainer
 type ServiceContainer struct {
 	Mongo      StorageSvc
 	Docker     DockerSvc
 	Kubernetes KubernetesSvc
 	DockerCli  DockerCliSvc
+	ApiKey     ApiKeySvc
 }
 
 // NewServiceContainer NewServiceContainer

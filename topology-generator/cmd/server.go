@@ -63,6 +63,7 @@ func serverCommand(_ *cobra.Command, _ []string) error {
 
 	mongo := storage.CreateMongo()
 	sc := services.NewServiceContainer(mongo, docker, clientSet, config.Generator)
+	sc.ApiKey = mongo
 	s := startServer(sc)
 
 	// Wait for interrupt signal to gracefully shutdown the server with
