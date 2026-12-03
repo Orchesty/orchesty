@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.0.6] - 2026-12-03
+
+### Security
+
+- **Backend:** The env of a worker (`GET /sdks/{id}/env` and `GET /sdks/{id}/tunnel-env`) no longer contains the
+  instance's system key. Each worker gets its own `ORCHESTY_API_KEY` with only the scopes a worker needs (`worker:all`,
+  `topology:run`, `actions:run`, `log:write`, `metric:write`), so it can't read application settings. The key isn't
+  listed among the tokens, can't be deleted there (`DELETE /apiTokens/{id}` returns 409) and is deleted together with
+  the worker. Workers set up with the system key keep working.
+- **Backend:** The log filter (`GET /logs`) accepted MongoDB operators like `$regex` or `$ne` as a filter value. A
+  filter value can now only be a value or a list of values, anything else returns 400.
+- **Topology Generator:** The topology API accepted requests from anyone who could reach it. Requests to
+  `/v1/api/topologies` now need the instance's system key in the `orchesty-api-key` header, which the backend sends.
+  Instances without a system key keep working without it.
+
 ## [3.0.5] - 2026-12-01
 
 ### Fixed
@@ -179,7 +194,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Bridge:** The event exchange was not removed correctly.
 - **Limiter:** Messages that were processed longer than usual were duplicated.
 
-[Unreleased]: https://github.com/Orchesty/orchesty/compare/3.0.5...master
+[Unreleased]: https://github.com/Orchesty/orchesty/compare/3.0.6...master
+[3.0.6]: https://github.com/Orchesty/orchesty/compare/3.0.5...3.0.6
 [3.0.5]: https://github.com/Orchesty/orchesty/compare/3.0.4...3.0.5
 [3.0.4]: https://github.com/Orchesty/orchesty/compare/3.0.3...3.0.4
 [3.0.3]: https://github.com/Orchesty/orchesty/compare/3.0.2...3.0.3
