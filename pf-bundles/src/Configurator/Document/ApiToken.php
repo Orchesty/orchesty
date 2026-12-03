@@ -30,6 +30,7 @@ class ApiToken
     public const string EXPIRE_AT = 'expireAt';
     public const string SCOPES    = 'scopes';
     public const string SYSTEM    = 'system';
+    public const string SDK       = 'sdk';
 
     // Not in ApiTokenScopesEnum, so the API and the CLI can't put it on a key
     public const string PULSE_INTERNAL_SCOPE = 'pulse:internal';
@@ -65,6 +66,14 @@ class ApiToken
      */
     #[ODM\Field(type: 'bool')]
     private bool $system = FALSE;
+
+    /**
+     * ID of the worker (SDK) the key belongs to: a worker key is shown in the worker's env, not in the token list
+     *
+     * @var string|null
+     */
+    #[ODM\Field(type: 'string')]
+    private ?string $sdk = NULL;
 
     /**
      * ApiToken constructor.
@@ -172,6 +181,26 @@ class ApiToken
     public function setSystem(bool $system): self
     {
         $this->system = $system;
+
+        return $this;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getSdk(): ?string
+    {
+        return $this->sdk;
+    }
+
+    /**
+     * @param string|null $sdk
+     *
+     * @return ApiToken
+     */
+    public function setSdk(?string $sdk): self
+    {
+        $this->sdk = $sdk;
 
         return $this;
     }

@@ -50,6 +50,8 @@ final class ApiTokenFilter extends GridFilterAbstract
             ->getRepository()
             ->createQueryBuilder()
             ->field(ApiToken::SCOPES)->notEqual(ApiToken::PULSE_INTERNAL_SCOPE)
+            // Worker keys are shown in the worker's env, not in the token list
+            ->field(ApiToken::SDK)->equals(NULL)
             ->sort(ApiToken::CREATED, 'DESC');
     }
 

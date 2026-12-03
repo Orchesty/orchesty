@@ -153,6 +153,55 @@ final class ApiTokenControllerTest extends ControllerTestCaseAbstract
     }
 
     /**
+     * @throws Exception
+     */
+    public function testGetApiTokensHidesWorkerTokens(): void
+    {
+        $this->createApiToken('Visible');
+        $this->createWorkerToken();
+
+        $res = $this->sendGet('/api/apiTokens', TRUE);
+
+        self::assertSame(200, $res->status);
+        $items = ((array) $res->content)['items'];
+        self::assertCount(1, $items);
+        self::assertSame('Visible', ((array) $items[0])['key']);
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testDeleteWorkerToken(): void
+    {
+        $apiToken = $this->createWorkerToken();
+
+        $res = $this->sendDelete(sprintf('/api/apiTokens/%s', $apiToken->getId()));
+
+        self::assertSame(409, $res->status);
+        self::assertSame(3_602, ((array) $res->content)['errorCode']);
+        $this->dm->clear();
+        self::assertNotNull($this->dm->getRepository(ApiToken::class)->find($apiToken->getId()));
+    }
+
+    /**
+     * @return ApiToken
+     * @throws Exception
+     */
+    private function createWorkerToken(): ApiToken
+    {
+        $apiToken = (new ApiToken())
+            ->setKey('worker-key-1234')
+            ->setScopes(ApiTokenManager::SDK_TOKEN_SCOPES)
+            ->setSdk('5e32a9b8a1b2a70fef6fa273')
+            ->setUser('sdk:5e32a9b8a1b2a70fef6fa273');
+
+        $this->dm->persist($apiToken);
+        $this->dm->flush();
+
+        return $apiToken;
+    }
+
+    /**
      * @return ApiToken
      * @throws Exception
      */

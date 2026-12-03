@@ -11,6 +11,7 @@ use Hanaboso\CommonsBundle\Transport\Curl\CurlException;
 use Hanaboso\CommonsBundle\Transport\Curl\CurlManager;
 use Hanaboso\CommonsBundle\Transport\Curl\Dto\RequestDto;
 use Hanaboso\CommonsBundle\Transport\Curl\Dto\ResponseDto;
+use Hanaboso\PipesFramework\Configurator\Document\ApiToken;
 use Hanaboso\PipesFramework\Configurator\Document\Sdk;
 use Hanaboso\PipesFramework\Configurator\Model\TopologyConfigFactory;
 use Hanaboso\PipesFramework\Configurator\Model\TopologyGenerator\TopologyGeneratorBridge;
@@ -41,6 +42,7 @@ final class TopologyGeneratorBridgeTest extends KernelTestCaseAbstract
             static function (RequestDto $request): ResponseDto {
                 self::assertSame(CurlManager::METHOD_POST, $request->getMethod());
                 self::assertEquals('http://topology-api/v1/api/topologies/topology', $request->getUri(TRUE));
+                self::assertSame('system-key', $request->getHeaders()['orchesty-api-key'] ?? NULL);
 
                 return new ResponseDto(200, 'OK', '{}', []);
             },
@@ -56,6 +58,7 @@ final class TopologyGeneratorBridgeTest extends KernelTestCaseAbstract
             static function (RequestDto $request): ResponseDto {
                 self::assertSame(CurlManager::METHOD_PUT, $request->getMethod());
                 self::assertEquals('http://topology-api/v1/api/topologies/topology', $request->getUri(TRUE));
+                self::assertSame('system-key', $request->getHeaders()['orchesty-api-key'] ?? NULL);
                 self::assertSame('{"action":"start"}', $request->getBody());
 
                 return new ResponseDto(200, 'OK', '', []);
@@ -72,6 +75,7 @@ final class TopologyGeneratorBridgeTest extends KernelTestCaseAbstract
             static function (RequestDto $request): ResponseDto {
                 self::assertSame(CurlManager::METHOD_GET, $request->getMethod());
                 self::assertEquals('http://topology-api/v1/api/topologies/topology/host', $request->getUri(TRUE));
+                self::assertSame(['orchesty-api-key' => 'system-key'], $request->getHeaders());
                 self::assertSame('', $request->getBody());
 
                 return new ResponseDto(200, 'OK', '{"host":"http://bridge"}', []);
@@ -86,6 +90,7 @@ final class TopologyGeneratorBridgeTest extends KernelTestCaseAbstract
             static function (RequestDto $request): ResponseDto {
                 self::assertSame(CurlManager::METHOD_PUT, $request->getMethod());
                 self::assertEquals('http://topology-api/v1/api/topologies/topology', $request->getUri(TRUE));
+                self::assertSame('system-key', $request->getHeaders()['orchesty-api-key'] ?? NULL);
                 self::assertSame('{"action":"stop"}', $request->getBody());
 
                 return new ResponseDto(200, 'OK', '', []);
@@ -102,6 +107,7 @@ final class TopologyGeneratorBridgeTest extends KernelTestCaseAbstract
             static function (RequestDto $request): ResponseDto {
                 self::assertSame(CurlManager::METHOD_DELETE, $request->getMethod());
                 self::assertEquals('http://topology-api/v1/api/topologies/topology', $request->getUri(TRUE));
+                self::assertSame('system-key', $request->getHeaders()['orchesty-api-key'] ?? NULL);
                 self::assertSame('', $request->getBody());
 
                 return new ResponseDto(200, 'OK', '', []);
@@ -164,7 +170,9 @@ final class TopologyGeneratorBridgeTest extends KernelTestCaseAbstract
         $nodeRepository->method('getNodesByTopology')->willReturn([$node]);
 
         $apiTokenRepository = self::createPartialMock(ApiTokenRepository::class, ['findOneBy']);
-        $apiTokenRepository->method('findOneBy')->willReturn(NULL);
+        $apiTokenRepository->method('findOneBy')->willReturn(
+            (new ApiToken())->setKey('system-key')->setUser('orchesty')->setScopes([])->setSystem(TRUE),
+        );
 
         $documentManager = self::createPartialMock(DocumentManager::class, ['getRepository']);
         $documentManager->method('getRepository')->willReturnCallback(

@@ -2,11 +2,11 @@
 
 namespace Hanaboso\PipesFramework\HbPFConfiguratorBundle\Handler;
 
-use Doctrine\ODM\MongoDB\DocumentManager;
 use Doctrine\ODM\MongoDB\DocumentNotFoundException;
 use Doctrine\ODM\MongoDB\MongoDBException;
-use Hanaboso\PipesFramework\Configurator\Document\ApiToken;
+use Exception;
 use Hanaboso\PipesFramework\Configurator\Document\Sdk;
+use Hanaboso\PipesFramework\Configurator\Model\ApiTokenManager;
 use Hanaboso\PipesFramework\Configurator\Model\SdkManager;
 use Hanaboso\Utils\Exception\PipesFrameworkException;
 use Hanaboso\Utils\System\ControllerUtils;
@@ -23,13 +23,13 @@ final class SdkHandler
      * SdkHandler constructor.
      *
      * @param SdkManager      $manager
-     * @param DocumentManager $dm
+     * @param ApiTokenManager $apiTokenManager
      * @param string          $instanceId
      * @param string          $instanceUrlPrefix
      */
     public function __construct(
         private SdkManager $manager,
-        private DocumentManager $dm,
+        private ApiTokenManager $apiTokenManager,
         private string $instanceId,
         private string $instanceUrlPrefix = '',
     )
@@ -107,7 +107,12 @@ final class SdkHandler
      */
     public function delete(string $id): array
     {
-        return $this->manager->delete($this->get($id))->toArray();
+        $sdk   = $this->get($id);
+        $sdkId = $sdk->getId();
+        $data  = $this->manager->delete($sdk)->toArray();
+        $this->apiTokenManager->deleteSdkTokens($sdkId);
+
+        return $data;
     }
 
     /**
@@ -115,6 +120,7 @@ final class SdkHandler
      *
      * @return mixed[]
      * @throws DocumentNotFoundException
+     * @throws Exception
      */
     public function getTunnelEnv(string $id): array
     {
@@ -128,15 +134,19 @@ final class SdkHandler
     }
 
     /**
+     * The worker's connection env. ORCHESTY_API_KEY is the worker's own key with only the scopes a worker needs,
+     * never the system key of the instance
+     *
      * @param string $id
      *
      * @return mixed[]
      * @throws DocumentNotFoundException
+     * @throws Exception
      */
     public function getEnv(string $id): array
     {
         $sdk    = $this->get($id);
-        $apiKey = $this->dm->getRepository(ApiToken::class)->findSystemToken()?->getKey() ?? '';
+        $apiKey = $this->apiTokenManager->getOrCreateSdkToken($sdk)->getKey();
 
         $lines = [];
 
