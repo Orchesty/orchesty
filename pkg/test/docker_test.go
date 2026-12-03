@@ -57,6 +57,7 @@ func NewTestEnv(t *testing.T) *TestEnv {
 	}
 
 	sc := services.NewServiceContainer(storageDb, docker, nil, config.Generator)
+	sc.ApiKey = storageDb
 
 	s := startServer(sc)
 	return &TestEnv{

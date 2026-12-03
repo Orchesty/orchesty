@@ -15,6 +15,7 @@ type (
 		Dsn      string `env:"MONGO_DSN" required:"true"`
 		Topology string `default:"Topology" env:"MONGO_TOPOLOGY"`
 		Node     string `default:"Node" env:"MONGO_NODE"`
+		ApiToken string `default:"ApiToken" env:"MONGO_API_TOKEN"`
 	}
 
 	apiConfig struct {
