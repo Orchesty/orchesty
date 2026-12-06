@@ -669,7 +669,18 @@ class TopologyManager
             ->setContentHash($hash)
             ->setBpmn($topology->getBpmn())
             ->setJson($topology->getJson())
-            ->setRawBpmn($topology->getRawBpmn());
+            ->setRawBpmn($topology->getRawBpmn())
+            // The starting point reads the application limits of a run from this list
+            ->setApplications(
+                array_map(
+                    static fn(TopologyApplication $app): TopologyApplication => new TopologyApplication(
+                        $app->getKey(),
+                        $app->getHost(),
+                        $app->getSdk(),
+                    ),
+                    $topology->getApplications(),
+                ),
+            );
 
         $this->dm->persist($clonedTopology);
 
