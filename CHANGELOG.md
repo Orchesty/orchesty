@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.0.7] - 2026-12-07
+
+### Fixed
+
+- **Backend:** A new topology version created with Clone ignored the rate limits of its applications, so its runs
+  called the external systems without any limit. Versions cloned before keep the problem until their schema is saved
+  again.
+- **UI:** Creating or importing a topology that failed, for example because a topology with the same name already
+  exists, showed only a generic error. The error message now says why it failed.
+
 ## [3.0.6] - 2026-12-03
 
 ### Security
@@ -194,7 +204,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Bridge:** The event exchange was not removed correctly.
 - **Limiter:** Messages that were processed longer than usual were duplicated.
 
-[Unreleased]: https://github.com/Orchesty/orchesty/compare/3.0.6...master
+[Unreleased]: https://github.com/Orchesty/orchesty/compare/3.0.7...master
+[3.0.7]: https://github.com/Orchesty/orchesty/compare/3.0.6...3.0.7
 [3.0.6]: https://github.com/Orchesty/orchesty/compare/3.0.5...3.0.6
 [3.0.5]: https://github.com/Orchesty/orchesty/compare/3.0.4...3.0.5
 [3.0.4]: https://github.com/Orchesty/orchesty/compare/3.0.3...3.0.4
