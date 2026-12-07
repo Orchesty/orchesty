@@ -17,6 +17,7 @@ use Hanaboso\PipesFramework\Database\Document\Dto\SystemConfigDto;
 use Hanaboso\PipesFramework\Database\Document\Embed\EmbedNode;
 use Hanaboso\PipesFramework\Database\Document\Node;
 use Hanaboso\PipesFramework\Database\Document\Topology;
+use Hanaboso\PipesFramework\Database\Document\TopologyApplication;
 use Hanaboso\PipesFramework\Utils\Dto\NodeSchemaDto;
 use Hanaboso\PipesFramework\Utils\Dto\Schema;
 use Hanaboso\Utils\File\File;
@@ -203,7 +204,8 @@ final class TopologyManagerTest extends DatabaseTestCaseAbstract
             ->setEnabled(FALSE)
             ->setDescr('desc')
             ->setBpmn(['asd'])
-            ->setRawBpmn('asd');
+            ->setRawBpmn('asd')
+            ->setApplications([new TopologyApplication('erp', 'node-sdk:8080', 'node-sdk')]);
 
         $this->dm->persist($top);
         $this->dm->flush();
@@ -280,6 +282,10 @@ final class TopologyManagerTest extends DatabaseTestCaseAbstract
         self::assertSame($top->isEnabled(), $res->isEnabled());
         self::assertEquals($top->getBpmn(), $res->getBpmn());
         self::assertSame($top->getRawBpmn(), $res->getRawBpmn());
+        self::assertEquals(
+            [new TopologyApplication('erp', 'node-sdk:8080', 'node-sdk')],
+            $res->getApplications(),
+        );
 
         /** @var Node[] $nodes */
         $nodes = $this->dm->getRepository(Node::class)->findBy(['topology' => $res->getId()]);
