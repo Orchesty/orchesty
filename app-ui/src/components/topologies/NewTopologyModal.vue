@@ -5,6 +5,7 @@ import Button from '@/components/ui/Button.vue'
 import FormInput from '@/components/ui/FormInput.vue'
 import { createTopology } from '@/services/topologiesService'
 import { useToast } from '@/composables/useToast'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 interface Props {
   modelValue: boolean
@@ -43,7 +44,7 @@ const handleCreate = async () => {
     handleClose()
   } catch (error) {
     console.error('Failed to create topology:', error)
-    showToast('Failed to create topology', 'error')
+    showToast(getApiErrorMessage(error, 'Failed to create topology'), 'error')
   } finally {
     saving.value = false
   }

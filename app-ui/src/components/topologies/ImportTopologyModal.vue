@@ -7,6 +7,7 @@ import WorkerRemapStep from '@/components/topologies/WorkerRemapStep.vue'
 import { createTopology, saveTopologySchema } from '@/services/topologiesService'
 import { useToast } from '@/composables/useToast'
 import { applyWorkerMapping, extractWorkers } from '@/utils/topologyWorkerMapping'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 interface Props {
   modelValue: boolean
@@ -154,7 +155,7 @@ const handleImport = async () => {
     handleClose()
   } catch (error) {
     console.error('Failed to import topology:', error)
-    showToast('Failed to import topology', 'error')
+    showToast(getApiErrorMessage(error, 'Failed to import topology'), 'error')
   } finally {
     saving.value = false
   }
