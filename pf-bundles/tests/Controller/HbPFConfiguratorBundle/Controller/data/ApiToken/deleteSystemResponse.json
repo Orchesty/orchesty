@@ -1,0 +1,9 @@
+{
+    "http": 409,
+    "body": {
+        "status": "INVALID_OPERATION",
+        "error_code": 3601,
+        "type": "Hanaboso\\PipesFramework\\Configurator\\Exception\\ApiTokenException",
+        "message": "This is the system token that workers use to connect to Orchesty, so it can't be deleted."
+    }
+}
