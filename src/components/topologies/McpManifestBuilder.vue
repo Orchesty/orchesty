@@ -189,7 +189,7 @@ function removeExample(index: number): void {
 
       <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
         <template v-if="isAction">
-          A read action returns the target system's response directly to the caller.
+          An action returns the target system's response directly to the caller.
         </template>
         <template v-else-if="isQuery">
           Kind detected from the topology: it ends with a Response node
@@ -369,7 +369,7 @@ function removeExample(index: number): void {
       </div>
 
       <!-- Confirmation -->
-      <Card v-if="!isAction">
+      <Card>
         <Checkbox
           :model-value="form.requiresConfirmation"
           :disabled="disabled"
