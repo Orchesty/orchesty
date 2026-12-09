@@ -34,7 +34,7 @@ const progressPercent = computed(() => {
 
 const buttonClasses = computed(() => {
   const base =
-    'relative overflow-hidden inline-flex items-center justify-center rounded-full px-4 py-2 text-center text-sm font-medium tabular-nums focus:outline-hidden transition-colors disabled:cursor-not-allowed disabled:opacity-50'
+    'relative overflow-hidden inline-flex items-center justify-center rounded-full px-3 py-1.5 text-center text-sm font-medium tabular-nums focus:outline-hidden transition-colors disabled:cursor-not-allowed disabled:opacity-50'
 
   const disabledStyle =
     'border border-gray-200 bg-white text-gray-400 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-500'
