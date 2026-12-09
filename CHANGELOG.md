@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.0.8] - 2026-12-09
+
+### Changed
+
+- **UI:** Buttons are smaller, with less padding, so forms, tables and toolbars look lighter.
+
 ## [3.0.7] - 2026-12-07
 
 ### Fixed
@@ -204,7 +210,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Bridge:** The event exchange was not removed correctly.
 - **Limiter:** Messages that were processed longer than usual were duplicated.
 
-[Unreleased]: https://github.com/Orchesty/orchesty/compare/3.0.7...master
+[Unreleased]: https://github.com/Orchesty/orchesty/compare/3.0.8...master
+[3.0.8]: https://github.com/Orchesty/orchesty/compare/3.0.7...3.0.8
 [3.0.7]: https://github.com/Orchesty/orchesty/compare/3.0.6...3.0.7
 [3.0.6]: https://github.com/Orchesty/orchesty/compare/3.0.5...3.0.6
 [3.0.5]: https://github.com/Orchesty/orchesty/compare/3.0.4...3.0.5
