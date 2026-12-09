@@ -1,5 +1,5 @@
 /* Theme of the Orchesty UI: colors, radii, dark mode and Flowbite brand colors. Shared by the administration and
-   workspaces (@orchesty/workspace-kit copies it into its package), so it must not contain paths. */
+   workspaces (@orchesty/workspace-kit has its own copy), so it must not contain paths. */
 
 @custom-variant dark (&:where(.dark, .dark *));
 
