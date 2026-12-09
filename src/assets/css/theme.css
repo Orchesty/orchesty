@@ -1,0 +1,64 @@
+/* Theme of the Orchesty UI: colors, radii, dark mode and Flowbite brand colors. Shared by the administration and
+   workspaces (@orchesty/workspace-kit copies it into its package), so it must not contain paths. */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-gray-50: #F8F8F8;
+  --color-gray-100: #DEDEDE;
+  --color-gray-200: #C4C4C4;
+  --color-gray-300: #ABABAB;
+  --color-gray-400: #929292;
+  --color-gray-500: #7A7A7A;
+  --color-gray-600: #636363;
+  --color-gray-700: #333333;
+  --color-gray-800: #1F1F1F;
+  --color-gray-900: #141414;
+  --color-gray-950: #141414;
+
+  --color-primary-50: #EDFDF4;
+  --color-primary-100: #D3FBDF;
+  --color-primary-200: #ABF7C5;
+  --color-primary-300: #71EFA3;
+  --color-primary-400: #3BE689;
+  --color-primary-500: #1BEA83;
+  --color-primary-600: #10C86C;
+  --color-primary-700: #0D9E58;
+  --color-primary-800: #0F7C47;
+  --color-primary-900: #0D663C;
+  --color-primary-950: #043A21;
+
+  --radius-xs: 0.125rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
+}
+
+/* Override Flowbite brand colors to use primary (green) instead of blue */
+:root {
+  --color-fg-brand-subtle: var(--color-primary-200);
+  --color-fg-brand: var(--color-primary-700);
+  --color-fg-brand-strong: var(--color-primary-900);
+  --color-brand-softer: var(--color-primary-50);
+  --color-brand-soft: var(--color-primary-100);
+  --color-brand: var(--color-primary-700);
+  --color-brand-medium: var(--color-primary-200);
+  --color-brand-strong: var(--color-primary-800);
+  --color-brand-subtle: var(--color-primary-200);
+  --color-brand-light: var(--color-primary-600);
+}
+.dark {
+  --color-fg-brand-subtle: var(--color-primary-200);
+  --color-fg-brand: var(--color-primary-500);
+  --color-fg-brand-strong: var(--color-primary-400);
+  --color-brand-softer: var(--color-primary-950);
+  --color-brand-soft: var(--color-primary-900);
+  --color-brand: var(--color-primary-600);
+  --color-brand-medium: var(--color-primary-900);
+  --color-brand-strong: var(--color-primary-700);
+  --color-brand-subtle: var(--color-primary-900);
+  --color-brand-light: var(--color-primary-600);
+}
