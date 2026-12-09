@@ -379,7 +379,7 @@ function removeExample(index: number): void {
       </Card>
 
       <!-- LLM formatting of the response -->
-      <Card v-if="!isAction">
+      <Card>
         <Checkbox
           :model-value="form.llmFormat"
           :disabled="disabled"
@@ -389,7 +389,7 @@ function removeExample(index: number): void {
         <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
           Off by default. The response is returned to the caller verbatim and never sent back through
           the LLM, so sensitive data stays out of the model. Enable only when the output is safe to
-          summarise; otherwise format it inside the topology.
+          summarise; otherwise format it inside the {{ isAction ? 'action' : 'topology' }}.
         </p>
       </Card>
 
