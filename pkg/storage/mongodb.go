@@ -1,6 +1,8 @@
 package storage
 
 import (
+	"time"
+
 	"github.com/hanaboso/go-mongodb"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -60,7 +62,15 @@ func (storage MongoStorage) FindApiToken(user string, scopes []string) (*model.A
 	defer cancel()
 
 	var apiToken model.ApiToken
-	err := storage.apiTokenCollection.FindOne(context, map[string]interface{}{"user": user, "scopes": scopes}).Decode(&apiToken)
+	// A token of the user with one of the scopes that has not expired; the system key, which has every scope, matches
+	err := storage.apiTokenCollection.FindOne(context, bson.D{
+		{Key: "user", Value: user},
+		{Key: "scopes", Value: bson.D{{Key: "$in", Value: scopes}}},
+		{Key: "$or", Value: bson.A{
+			bson.D{{Key: "expireAt", Value: nil}},
+			bson.D{{Key: "expireAt", Value: bson.D{{Key: "$gt", Value: time.Now()}}}},
+		}},
+	}).Decode(&apiToken)
 
 	if err != nil {
 		if err.Error() != "mongo: no documents in result" {
