@@ -59,7 +59,8 @@ export interface InviteResult {
   error?: string
 }
 
-export async function inviteUsers(emails: string[], groupIds?: string[]): Promise<InviteResult[]> {
+/** With `workspace` (its key) the users get accounts only for that workspace. */
+export async function inviteUsers(emails: string[], groupIds?: string[], workspace?: string): Promise<InviteResult[]> {
   const results: InviteResult[] = []
 
   for (const email of emails) {
@@ -67,6 +68,9 @@ export async function inviteUsers(emails: string[], groupIds?: string[]): Promis
       const body: Record<string, unknown> = { email }
       if (groupIds?.length) {
         body.groups = groupIds
+      }
+      if (workspace) {
+        body.workspace = workspace
       }
       const response = await api.post<{ email: string; hash?: string; inviteLink?: string; added?: boolean }>('/api/user/invite', body)
       results.push({
