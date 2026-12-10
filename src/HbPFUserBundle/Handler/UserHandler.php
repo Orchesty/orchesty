@@ -110,7 +110,8 @@ class UserHandler
     public function login(array $data): array
     {
         ControllerUtils::checkParameters(['email', 'password'], $data);
-        [$user, $jwt] = $this->userManager->login($data);
+        // Only the credentials: the rest of the body would end up in the token
+        [$user, $jwt] = $this->userManager->login(['email' => $data['email'], 'password' => $data['password']]);
 
         return $this->getUserData($user, $jwt);
     }
