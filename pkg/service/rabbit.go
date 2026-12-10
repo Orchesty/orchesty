@@ -57,6 +57,18 @@ func runSource(request *http.Request) string {
 	}
 }
 
+// runIdentity returns the caller identity the run may carry. Only the backend
+// sets it, after it authenticated the user, and proves that with the internal
+// Pulse key (source pulse); an identity sent by anyone else, e.g. with a
+// webhook, is dropped, so nobody can start a run in another user's name.
+func runIdentity(request *http.Request, source string) string {
+	if source != string(enum.Source_Pulse) {
+		return ""
+	}
+
+	return request.Header.Get(utils.Identity)
+}
+
 // ProcessMessage  body structures
 // ---------------------------------------------------------------------------------------------
 
@@ -86,7 +98,8 @@ func (this RabbitSvc) SendMessage(
 		h[utils.UserID] = user
 	}
 
-	h[string(enum.Source_Header)] = runSource(request)
+	source := runSource(request)
+	h[string(enum.Source_Header)] = source
 
 	// Propagate reply headers (callback URL + request id) so a response node at
 	// the end of the topology can return the final payload to the caller.
@@ -100,7 +113,7 @@ func (this RabbitSvc) SendMessage(
 	// Identity of the real caller (e.g. the authenticated user behind a Pulse
 	// run). Kept separate from `user` (which stays the system identity) and
 	// propagated through the topology as a bridge identity header.
-	if identity := request.Header.Get(utils.Identity); identity != "" {
+	if identity := runIdentity(request, source); identity != "" {
 		h[utils.Identity] = identity
 	}
 
