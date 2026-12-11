@@ -45,6 +45,13 @@ const Identity = "identity"
 const PulseKey = "pulse-key"
 const PulseKeyScope = "pulse:internal"
 
+// OrchestyApiKey is the header with the API key callers of the protected run routes send (the backend, cron, the
+// bridge, the counter and the workers)
+const OrchestyApiKey = "orchesty-api-key"
+
+// RunScopes are the scopes of a key that may start topologies: topology:run, or worker:all of the system key
+var RunScopes = []string{"topology:run", "worker:all"}
+
 // NodeID header
 const NodeID = "node-id"
 

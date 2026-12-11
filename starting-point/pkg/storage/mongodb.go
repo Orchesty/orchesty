@@ -3,6 +3,7 @@ package storage
 import (
 	"fmt"
 	"starting-point/pkg/enum"
+	"time"
 
 	log "github.com/hanaboso/go-log/pkg"
 	"github.com/hanaboso/go-mongodb"
@@ -20,6 +21,7 @@ type MongoInterface interface {
 	InsertApiToken(user string, scopes []string, key string) error
 	FindApiKeyByUserAndScopes(user string, scopes []string) (string, error)
 	FindApiKey(apiKey string, scopes []string) (string, error)
+	HasSystemApiKey() (bool, error)
 	FindNodeByID(nodeID, topologyID string, uiRun bool, allowedTypes []string) *Node
 	FindNodeByName(nodeName, topologyID string) []Node
 	FindTopologyByID(topologyID, nodeID string, uiRun bool, allowedTypes []string) *Topology
@@ -118,6 +120,7 @@ func (m *MongoDefault) FindApiKeyByUserAndScopes(user string, scopes []string) (
 	return apiToken.Key, err
 }
 
+// FindApiKey returns the key when it belongs to a token with at least one of the scopes that has not expired
 func (m *MongoDefault) FindApiKey(apiKey string, scopes []string) (string, error) {
 	var apiToken ApiToken
 	context, cancel := m.connection.Context()
@@ -125,7 +128,14 @@ func (m *MongoDefault) FindApiKey(apiKey string, scopes []string) (string, error
 
 	err := m.connection.Database.
 		Collection(config.MongoDB.ApiTokenColl).
-		FindOne(context, map[string]interface{}{"key": apiKey, "scopes": scopes}).
+		FindOne(context, bson.D{
+			{Key: "key", Value: apiKey},
+			{Key: "scopes", Value: bson.D{{Key: "$in", Value: scopes}}},
+			{Key: "$or", Value: bson.A{
+				bson.D{{Key: "expireAt", Value: nil}},
+				bson.D{{Key: "expireAt", Value: bson.D{{Key: "$gt", Value: time.Now()}}}},
+			}},
+		}).
 		Decode(&apiToken)
 
 	if err != nil {
@@ -133,6 +143,26 @@ func (m *MongoDefault) FindApiKey(apiKey string, scopes []string) (string, error
 	}
 
 	return apiToken.Key, err
+}
+
+// HasSystemApiKey tells whether the instance has a system key, picked like the backend's
+// ApiTokenRepository::findSystemToken(): the token marked as system, or a non-expiring system user key with worker:all
+func (m *MongoDefault) HasSystemApiKey() (bool, error) {
+	context, cancel := m.connection.Context()
+	defer cancel()
+
+	count, err := m.connection.Database.
+		Collection(config.MongoDB.ApiTokenColl).
+		CountDocuments(context, bson.D{{Key: "$or", Value: bson.A{
+			bson.D{{Key: "system", Value: true}},
+			bson.D{
+				{Key: "expireAt", Value: nil},
+				{Key: "scopes", Value: "worker:all"},
+				{Key: "user", Value: "orchesty"},
+			},
+		}}}, options.Count().SetLimit(1))
+
+	return count > 0, err
 }
 
 // FindNodeByID finds node by id

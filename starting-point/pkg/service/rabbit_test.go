@@ -49,3 +49,31 @@ func TestRunSource(t *testing.T) {
 		})
 	}
 }
+
+func TestRunIdentity(t *testing.T) {
+	original := isPulseKey
+	isPulseKey = func(key string) bool { return key == "backend-key" }
+	t.Cleanup(func() { isPulseKey = original })
+
+	for name, test := range map[string]struct {
+		source, key, identity, want string
+	}{
+		"pulse run from the backend": {source: "pulse", key: "backend-key", identity: "jana@example.com", want: "jana@example.com"},
+		"webhook with an identity":   {source: "", key: "", identity: "jana@example.com", want: ""},
+		"forged pulse run":           {source: "pulse", key: "", identity: "jana@example.com", want: ""},
+		"pulse with a wrong key":     {source: "pulse", key: "guess", identity: "jana@example.com", want: ""},
+		"ui run with an identity":    {source: "ui", key: "", identity: "jana@example.com", want: ""},
+		"pulse run without identity": {source: "pulse", key: "backend-key", identity: "", want: ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := &http.Request{Header: http.Header{}}
+			r.Header.Set("source", test.source)
+			r.Header.Set(utils.PulseKey, test.key)
+			r.Header.Set(utils.Identity, test.identity)
+
+			if got := runIdentity(r, runSource(r)); got != test.want {
+				t.Fatalf("got %q, want %q", got, test.want)
+			}
+		})
+	}
+}
