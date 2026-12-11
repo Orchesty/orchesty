@@ -1,0 +1,9 @@
+{
+    "http": "PUT /api/sdks/:id",
+    "body": {
+        "url": "gopher://127.0.0.1:6379"
+    },
+    "headers": {
+        "HTTP_Authorization": "jwt"
+    }
+}
