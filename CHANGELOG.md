@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.0.9] - 2026-12-11
+
+### Security
+
+- **Backend:** Fixed a security issue in the login.
+- **CRON, Starting Point:** Fixed a security issue in the starting point.
+
 ## [3.0.8] - 2026-12-09
 
 ### Changed
@@ -210,7 +217,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Bridge:** The event exchange was not removed correctly.
 - **Limiter:** Messages that were processed longer than usual were duplicated.
 
-[Unreleased]: https://github.com/Orchesty/orchesty/compare/3.0.8...master
+[Unreleased]: https://github.com/Orchesty/orchesty/compare/3.0.9...master
+[3.0.9]: https://github.com/Orchesty/orchesty/compare/3.0.8...3.0.9
 [3.0.8]: https://github.com/Orchesty/orchesty/compare/3.0.7...3.0.8
 [3.0.7]: https://github.com/Orchesty/orchesty/compare/3.0.6...3.0.7
 [3.0.6]: https://github.com/Orchesty/orchesty/compare/3.0.5...3.0.6
