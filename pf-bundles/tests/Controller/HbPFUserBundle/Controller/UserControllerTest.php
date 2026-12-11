@@ -15,6 +15,7 @@ use Hanaboso\UserBundle\Document\User;
 use Hanaboso\UserBundle\Model\Security\SecurityManagerException;
 use Hanaboso\UserBundle\Model\User\UserManagerException;
 use Hanaboso\Utils\Exception\PipesFrameworkException;
+use Hanaboso\Utils\String\Json;
 use Monolog\Logger;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -274,6 +275,24 @@ final class UserControllerTest extends ControllerTestCaseAbstract
 
         self::expectException(PipesFrameworkException::class);
         $controller->loginUserAction(new Request());
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testLoginUserActionIgnoresOtherFields(): void
+    {
+        $this->client->request(
+            'POST',
+            '/api/user/login',
+            server: ['CONTENT_TYPE' => 'application/json'],
+            content: Json::encode(['email' => 'test@example.com', 'password' => 'password', 'role' => 'admin']),
+        );
+
+        $token  = Json::decode((string) $this->client->getResponse()->getContent())['token'];
+        $claims = Json::decode((string) base64_decode(strtr(explode('.', $token)[1], '-_', '+/'), TRUE));
+
+        self::assertSame(['email', 'exp', 'id', 'permissions'], array_keys($claims));
     }
 
     /**
