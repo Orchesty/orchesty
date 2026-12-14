@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.0.10] - 2026-12-14
+
+### Removed
+
+- **Backend:** Removed the unused `POST /api/user/register` route; accounts come from the setup and invites.
+
+### Security
+
+- **Backend:** Fixed security issues in the user accounts.
+
 ## [3.0.9] - 2026-12-11
 
 ### Security
@@ -217,7 +227,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Bridge:** The event exchange was not removed correctly.
 - **Limiter:** Messages that were processed longer than usual were duplicated.
 
-[Unreleased]: https://github.com/Orchesty/orchesty/compare/3.0.9...master
+[Unreleased]: https://github.com/Orchesty/orchesty/compare/3.0.10...master
+[3.0.10]: https://github.com/Orchesty/orchesty/compare/3.0.9...3.0.10
 [3.0.9]: https://github.com/Orchesty/orchesty/compare/3.0.8...3.0.9
 [3.0.8]: https://github.com/Orchesty/orchesty/compare/3.0.7...3.0.8
 [3.0.7]: https://github.com/Orchesty/orchesty/compare/3.0.6...3.0.7
