@@ -1086,19 +1086,6 @@ paths:
                 "500":
                     $ref: '#/components/responses/InternalServerError'
 
-    /api/user/register:
-        post:
-            tags: [ Users ]
-            requestBody:
-                $ref: '#/components/requestBodies/Register'
-            responses:
-                "200":
-                    $ref: '#/components/responses/Empty'
-                "400":
-                    $ref: '#/components/responses/BadRequest'
-                "500":
-                    $ref: '#/components/responses/InternalServerError'
-
     /api/user/{token}/activate:
         post:
             tags: [ Users ]
@@ -1484,16 +1471,6 @@ components:
                             email:
                                 type: string
                             password:
-                                type: string
-
-        Register:
-            description: ''
-            content:
-                application/json:
-                    schema:
-                        type: object
-                        properties:
-                            email:
                                 type: string
 
         ChangePassword:

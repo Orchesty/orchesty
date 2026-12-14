@@ -11,6 +11,7 @@ use Hanaboso\PipesFramework\HbPFUserBundle\Handler\UserHandler;
 use Hanaboso\PipesFramework\User\Document\UserSettings;
 use Hanaboso\PipesFramework\User\Filter\UserDocumentFilter;
 use Hanaboso\PipesFramework\User\Manager\UserManager;
+use Hanaboso\UserBundle\Document\TmpUser;
 use Hanaboso\UserBundle\Document\User;
 use Hanaboso\UserBundle\Model\Security\SecurityManagerException;
 use Hanaboso\UserBundle\Model\User\UserManagerException;
@@ -88,11 +89,21 @@ final class UserControllerTest extends ControllerTestCaseAbstract
     }
 
     /**
+     * Accounts come only from the setup and invites.
+     *
      * @throws Exception
      */
-    public function testRegisterAction(): void
+    public function testRegisterIsNotAvailable(): void
     {
-        $this->assertResponse(__DIR__ . '/data/registerRequest.json');
+        $this->client->request(
+            'POST',
+            '/api/user/register',
+            server: ['CONTENT_TYPE' => 'application/json'],
+            content: Json::encode(['email' => 'attacker@example.com']),
+        );
+
+        self::assertNotSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertSame([], $this->dm->getRepository(TmpUser::class)->findBy(['email' => 'attacker@example.com']));
     }
 
     /**

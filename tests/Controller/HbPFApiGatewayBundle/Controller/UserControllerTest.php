@@ -52,14 +52,6 @@ final class UserControllerTest extends ControllerTestCaseAbstract
     /**
      * @throws Exception
      */
-    public function testRegisterAction(): void
-    {
-        $this->assertResponse(__DIR__ . '/data/UserController/registerRequest.json');
-    }
-
-    /**
-     * @throws Exception
-     */
     public function testActivateAction(): void
     {
         $this->assertResponse(__DIR__ . '/data/UserController/activateRequest.json');

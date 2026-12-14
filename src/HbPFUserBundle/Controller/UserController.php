@@ -112,15 +112,6 @@ final class UserController extends AbstractController
     }
 
     /**
-     * @return Response
-     */
-    #[Route('/user/register', methods: ['POST'])]
-    public function registerAction(): Response
-    {
-        return $this->forward('Hanaboso\UserBundle\Controller\UserController::registerAction');
-    }
-
-    /**
      * @param string $token
      *
      * @return Response
