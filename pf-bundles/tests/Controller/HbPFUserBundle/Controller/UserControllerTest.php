@@ -11,6 +11,8 @@ use Hanaboso\PipesFramework\HbPFUserBundle\Handler\UserHandler;
 use Hanaboso\PipesFramework\User\Document\UserSettings;
 use Hanaboso\PipesFramework\User\Filter\UserDocumentFilter;
 use Hanaboso\PipesFramework\User\Manager\UserManager;
+use Hanaboso\UserBundle\Document\TmpUser;
+use Hanaboso\UserBundle\Document\Token;
 use Hanaboso\UserBundle\Document\User;
 use Hanaboso\UserBundle\Model\Security\SecurityManagerException;
 use Hanaboso\UserBundle\Model\User\UserManagerException;
@@ -88,11 +90,21 @@ final class UserControllerTest extends ControllerTestCaseAbstract
     }
 
     /**
+     * Accounts come only from the setup and invites.
+     *
      * @throws Exception
      */
-    public function testRegisterAction(): void
+    public function testRegisterIsNotAvailable(): void
     {
-        $this->assertResponse(__DIR__ . '/data/registerRequest.json');
+        $this->client->request(
+            'POST',
+            '/api/user/register',
+            server: ['CONTENT_TYPE' => 'application/json'],
+            content: Json::encode(['email' => 'attacker@example.com']),
+        );
+
+        self::assertNotSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertSame([], $this->dm->getRepository(TmpUser::class)->findBy(['email' => 'attacker@example.com']));
     }
 
     /**
@@ -133,6 +145,25 @@ final class UserControllerTest extends ControllerTestCaseAbstract
     public function testResetPasswordAction(): void
     {
         $this->assertResponseLogged($this->jwt, __DIR__ . '/data/resetPasswordRequest.json');
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testResetPasswordRejectsQueryInsteadOfEmail(): void
+    {
+        foreach ([['email' => ['$ne' => '']], ['email' => ['$regex' => '.']], []] as $body) {
+            $this->client->request(
+                'POST',
+                '/api/user/reset_password',
+                server: ['CONTENT_TYPE' => 'application/json'],
+                content: Json::encode($body),
+            );
+
+            self::assertSame(400, $this->client->getResponse()->getStatusCode());
+        }
+
+        self::assertSame([], $this->dm->getRepository(Token::class)->findAll());
     }
 
     /**

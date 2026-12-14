@@ -83,15 +83,6 @@ final class UserController extends AbstractController
     }
 
     /**
-     * @return Response
-     */
-    #[Route('/user/register', methods: ['POST'])]
-    public function registerAction(): Response
-    {
-        return $this->forward('Hanaboso\PipesFramework\HbPFUserBundle\Controller\UserController::registerAction');
-    }
-
-    /**
      * @param string $token
      *
      * @return Response

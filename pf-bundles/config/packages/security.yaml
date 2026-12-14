@@ -13,7 +13,7 @@ security:
             pattern: ^/api/applications/authorize/token
             security: false
         unsecured_user_api:
-            pattern: ^/api/(user/login|user/logout|user/\w+/activate|user/\w+/set_password|user/reset_password|user/register|user/exists|user/setup|user/\w+/verify)
+            pattern: ^/api/(user/login|user/logout|user/\w+/activate|user/\w+/set_password|user/reset_password|user/exists|user/setup|user/\w+/verify)
             security: false
         # Called by SDK workers with their Orchesty API key, validated by ActionManager
         # (scopes actions:run / worker:all); the decision itself is checked against the identity.

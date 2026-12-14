@@ -112,15 +112,6 @@ final class UserController extends AbstractController
     }
 
     /**
-     * @return Response
-     */
-    #[Route('/user/register', methods: ['POST'])]
-    public function registerAction(): Response
-    {
-        return $this->forward('Hanaboso\UserBundle\Controller\UserController::registerAction');
-    }
-
-    /**
      * @param string $token
      *
      * @return Response
@@ -166,11 +157,18 @@ final class UserController extends AbstractController
     }
 
     /**
+     * @param Request $request
+     *
      * @return Response
      */
     #[Route('/user/reset_password', methods: ['POST'])]
-    public function resetPasswordAction(): Response
+    public function resetPasswordAction(Request $request): Response
     {
+        // The e-mail goes into a database query, so it must be a plain string
+        if (!is_string($request->request->all()['email'] ?? NULL)) {
+            return $this->getErrorResponse(new PipesFrameworkException('Email must be a string.'), 400);
+        }
+
         return $this->forward('Hanaboso\UserBundle\Controller\UserController::resetPasswordAction');
     }
 
