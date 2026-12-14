@@ -25,3 +25,8 @@ services:
         class: Hanaboso\PipesFramework\User\Filter\TmpUserDocumentFilter
         arguments:
             - '@doctrine_mongodb.odm.default_document_manager'
+
+    hbpf.user.listener.token_hash:
+        class: Hanaboso\PipesFramework\User\Listener\TokenHashListener
+        tags:
+            - { name: doctrine_mongodb.odm.event_listener, event: prePersist }
