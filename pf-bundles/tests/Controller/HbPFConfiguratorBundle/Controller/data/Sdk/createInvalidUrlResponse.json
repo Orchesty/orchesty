@@ -1,0 +1,9 @@
+{
+    "http": 400,
+    "body": {
+        "status": "INTERNAL_SERVER_ERROR",
+        "error_code": 3,
+        "type": "Hanaboso\\Utils\\Exception\\PipesFrameworkException",
+        "message": "SDK URL \"http://topology-api:8080/v1/api/topologies/1?\" must not contain a query string or a fragment."
+    }
+}
