@@ -1,0 +1,13 @@
+*
+!app-ui
+!app-ui-enterprise
+!pulse-chat
+app-ui/node_modules
+app-ui-enterprise/node_modules
+pulse-chat/node_modules
+app-ui/dist
+app-ui-enterprise/dist
+!.npmrc
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
