@@ -77,6 +77,19 @@ final class TopologyControllerTest extends ControllerTestCaseAbstract
     /**
      * @throws Exception
      */
+    public function testGetTopologiesByName(): void
+    {
+        $this->createTopologies(3);
+        $this->assertResponseLogged(
+            $this->jwt,
+            __DIR__ . '/data/Topology/getTopologiesByNameRequest.json',
+            ['_id' => '5e32b04ce99e002a011e0d25'],
+        );
+    }
+
+    /**
+     * @throws Exception
+     */
     public function testRunTopologies(): void
     {
         $topology = $this->createTopologies()[0];

@@ -36,11 +36,15 @@ final class ApplicationController extends AbstractController
     {}
 
     /**
+     * @param string|null $sdks Comma-separated SDK names, all SDKs when missing
+     *
      * @return Response
      */
     #[Route('/applications', methods: [Request::METHOD_GET])]
-    public function getApplicationsAction(): Response {
-        return new JsonResponse($this->locator->getApplications(self::SYSTEM_USER));
+    public function getApplicationsAction(#[MapQueryParameter] ?string $sdks = NULL): Response {
+        return new JsonResponse(
+            $this->locator->getApplications(self::SYSTEM_USER, ServiceLocator::parseSdkNames($sdks)),
+        );
     }
 
     /**

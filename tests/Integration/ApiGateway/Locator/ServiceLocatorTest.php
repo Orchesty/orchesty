@@ -339,6 +339,30 @@ final class ServiceLocatorTest extends DatabaseTestCaseAbstract
     /**
      * @throws Exception
      */
+    public function testGetNodesOfSdks(): void
+    {
+        $dto = new ResponseDto(200, '', Json::encode(['key' => 'null']), []);
+
+        self::assertEquals(
+            ['backend' => ['user' => ['user-task']]],
+            $this->createLocator($dto)->getNodes(['other']),
+        );
+        self::assertArrayHasKey('name', $this->createLocator($dto)->getNodes(['name', 'other']));
+    }
+
+    /**
+     * @return void
+     */
+    public function testParseSdkNames(): void
+    {
+        self::assertNull(ServiceLocator::parseSdkNames(NULL));
+        self::assertSame([], ServiceLocator::parseSdkNames(''));
+        self::assertSame(['a', 'b'], ServiceLocator::parseSdkNames(' a, ,b '));
+    }
+
+    /**
+     * @throws Exception
+     */
     public function testGetNodesRequestError(): void
     {
         $dto = new ResponseDto(200, '', Json::encode(['key' => 'null']), []);

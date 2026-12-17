@@ -43,16 +43,20 @@ final  class TopologyRepository extends DocumentRepository
     }
 
     /**
+     * @param string|null $name Only versions of this topology
+     *
      * @return integer
      * @throws MongoDBException
      */
-    public function getTotalCount(): int
+    public function getTotalCount(?string $name = NULL): int
     {
+        $qb = $this->createQueryBuilder()->field('deleted')->equals(FALSE);
+        if ($name !== NULL) {
+            $qb->field('name')->equals($name);
+        }
+
         /** @var int $result */
-        $result = $this->createQueryBuilder()
-            ->field('deleted')->equals(FALSE)
-            ->count()
-            ->getQuery()->execute();
+        $result = $qb->count()->getQuery()->execute();
 
         return $result;
     }

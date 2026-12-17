@@ -43,10 +43,12 @@ final class TopologyController
         try {
             $limit  = $query->get('limit');
             $offset = $query->get('offset');
+            $name   = $query->get('name');
             $data   = $this->topologyHandler->getTopologies(
                 isset($limit) ? (int) $limit : NULL,
                 isset($offset) ? (int) $offset : NULL,
                 $query->get('order_by'),
+                isset($name) ? (string) $name : NULL,
             );
 
             return $this->getResponse($data);

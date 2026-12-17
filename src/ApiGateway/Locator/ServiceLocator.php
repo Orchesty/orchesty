@@ -100,16 +100,17 @@ final class ServiceLocator implements LoggerAwareInterface
      */
 
     /**
-     * @param string $user
+     * @param string        $user
+     * @param string[]|null $sdkNames Only these SDKs, all when NULL
      *
      * @return mixed[]
      */
-    public function getApplications(string $user): array
+    public function getApplications(string $user, ?array $sdkNames = NULL): array
     {
         /** @var array<string, mixed[]> $applications */
         $applications = [];
 
-        foreach ($this->getSdks() as $sdk) {
+        foreach ($this->getSdksByNames($sdkNames) as $sdk) {
             $sdkName                = $sdk->getName();
             $applications[$sdkName] = [
                 self::APPLICATIONS => [],
@@ -509,9 +510,11 @@ final class ServiceLocator implements LoggerAwareInterface
      */
 
     /**
+     * @param string[]|null $sdkNames Only these SDKs, all when NULL
+     *
      * @return mixed[]
      */
-    public function getNodes(): array
+    public function getNodes(?array $sdkNames = NULL): array
     {
         $nodeTypes = [
             NodeImplementationEnum::BATCH->value     => 'batch/list',
@@ -522,7 +525,7 @@ final class ServiceLocator implements LoggerAwareInterface
         ];
 
         $n = [];
-        foreach ($this->getSdks() as $sdk) {
+        foreach ($this->getSdksByNames($sdkNames) as $sdk) {
             try {
                 $name = $sdk->getName();
                 foreach ($nodeTypes as $type => $path) {
@@ -712,6 +715,40 @@ final class ServiceLocator implements LoggerAwareInterface
     public function getSdks(): array
     {
         return $this->sdkRepository->findAll();
+    }
+
+    /**
+     * Parses a comma-separated `sdks` query parameter, NULL (all SDKs) when it is missing
+     *
+     * @param string|null $sdks
+     *
+     * @return string[]|null
+     */
+    public static function parseSdkNames(?string $sdks): ?array
+    {
+        if ($sdks === NULL) {
+            return NULL;
+        }
+
+        return array_values(
+            array_filter(array_map(trim(...), explode(',', $sdks)), static fn(string $name): bool => $name !== ''),
+        );
+    }
+
+    /**
+     * @param string[]|null $sdkNames
+     *
+     * @return Sdk[]
+     */
+    private function getSdksByNames(?array $sdkNames): array
+    {
+        if ($sdkNames === NULL) {
+            return $this->getSdks();
+        }
+
+        return array_values(
+            array_filter($this->getSdks(), static fn(Sdk $sdk): bool => in_array($sdk->getName(), $sdkNames, TRUE)),
+        );
     }
 
     /**
