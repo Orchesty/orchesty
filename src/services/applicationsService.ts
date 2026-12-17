@@ -67,7 +67,9 @@ function mapApiApplicationToComponent(
  * Fetch all applications grouped by workers
  */
 export async function fetchApplications(params?: ApplicationQueryParams): Promise<WorkerGroup[]> {
-  const response = await api.get<WorkerApiResponse[]>('/api/applications')
+  const response = await api.get<WorkerApiResponse[]>('/api/applications', {
+    params: params?.sdks ? { sdks: params.sdks.join(',') } : undefined,
+  })
 
   let workers: WorkerGroup[] = response.data.map((workerApi) => ({
     name: workerApi.name,

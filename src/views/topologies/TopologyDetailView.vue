@@ -354,25 +354,26 @@ const loadTopologyDetail = async () => {
     checkDescriptionTruncation()
 
     if (topology.value) {
-      try {
-        const schema = await fetchTopologySchema(topology.value._id)
-        const nodes = schema?.nodes ?? []
-        contextSchemaNodes.value = Array.isArray(nodes) ? nodes : []
-        hasFlow.value = Array.isArray(nodes) && nodes.some((n: { type?: string }) => n.type === 'flow')
-      } catch {
-        hasFlow.value = false
-        contextSchemaNodes.value = []
-      }
-
-      if (topology.value.category) {
+      const category = topology.value.category
+      const loadSchema = async (id: string) => {
         try {
-          categoryPath.value = await fetchCategoryBreadcrumb(topology.value.category)
+          const schema = await fetchTopologySchema(id)
+          const nodes = schema?.nodes ?? []
+          contextSchemaNodes.value = Array.isArray(nodes) ? nodes : []
+          hasFlow.value = Array.isArray(nodes) && nodes.some((n: { type?: string }) => n.type === 'flow')
+        } catch {
+          hasFlow.value = false
+          contextSchemaNodes.value = []
+        }
+      }
+      const loadCategoryPath = async () => {
+        try {
+          categoryPath.value = category ? await fetchCategoryBreadcrumb(category) : []
         } catch {
           categoryPath.value = []
         }
-      } else {
-        categoryPath.value = []
       }
+      await Promise.all([loadSchema(topology.value._id), loadCategoryPath()])
     }
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Failed to load topology'

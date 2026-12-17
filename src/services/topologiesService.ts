@@ -159,7 +159,7 @@ export async function fetchTopologyDetail(
 }
 
 /**
- * Fetch all versions for a topology by filtering the topologies list by name
+ * Fetch all versions for a topology (the topologies list filtered by name)
  *
  * @param topologyName - The topology name to find versions for
  * @returns List of all versions for the topology, sorted newest first
@@ -167,7 +167,8 @@ export async function fetchTopologyDetail(
 export async function fetchTopologyVersions(
   topologyName: string
 ): Promise<TopologyVersion[]> {
-  const response = await api.get<TopologyListApiResponse>('/api/topologies')
+  // The backend filters by name; the client-side filter stays for backends without the filter
+  const response = await api.get<TopologyListApiResponse>('/api/topologies', { params: { name: topologyName } })
 
   const matchingItems = response.data.items.filter(item => item.name === topologyName)
 
@@ -200,26 +201,26 @@ export async function fetchTopologiesTree(): Promise<TopologiesTreeNode[]> {
   const categories = categoriesResponse.data.items
   const topologies = topologiesResponse.data.items
 
-  // Group topologies by name to count versions
-  // Use the entry with the highest version number as the representative
-  const topologyByName = new Map<string, { representative: TopologyListApiItem; versionCount: number }>()
-
+  // Group all versions of each topology by name
+  const versionsByName = new Map<string, TopologyListApiItem[]>()
   for (const topo of topologies) {
-    const existing = topologyByName.get(topo.name)
-    if (!existing) {
-      topologyByName.set(topo.name, { representative: topo, versionCount: 1 })
+    const versions = versionsByName.get(topo.name)
+    if (versions) {
+      versions.push(topo)
     } else {
-      existing.versionCount++
-      if (topo.version > existing.representative.version) {
-        existing.representative = topo
-      }
+      versionsByName.set(topo.name, [topo])
     }
   }
 
   // Build topology items grouped by category
   const topologiesByCategory = new Map<string | 'root', TopologyItem[]>()
 
-  for (const [, { representative, versionCount }] of topologyByName) {
+  for (const [, versions] of versionsByName) {
+    // The highest version represents the topology (its ID, name and folder)
+    const representative = versions.reduce((a, b) => (b.version > a.version ? b : a))
+    const published = versions.filter(v => v.visibility === 'public')
+    const running = published.find(v => v.enabled)
+    const status: TopologyItem['status'] = published.length === 0 ? 'draft' : running ? 'active' : 'disabled'
     const categoryKey = representative.category || 'root'
 
     if (!topologiesByCategory.has(categoryKey)) {
@@ -231,9 +232,11 @@ export async function fetchTopologiesTree(): Promise<TopologiesTreeNode[]> {
       type: 'topology',
       name: representative.name,
       folderId: representative.category,
-      versionCount,
+      versionCount: versions.length,
       enabled: representative.enabled,
       visibility: representative.visibility as 'draft' | 'public',
+      status,
+      defaultVersionId: (running ?? representative)._id,
     })
   }
 

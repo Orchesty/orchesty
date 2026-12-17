@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import SidebarMoreActions from '@/components/ui/SidebarMoreActions.vue'
 import type { MoreActionsSection } from '@/components/ui/MoreActions.vue'
 import type { TopologiesTreeNode, FolderItem, TopologyItem } from '@/types/topologies-page'
+import { useExpandedFolders } from '@/composables/useExpandedFolders'
 
 interface Props {
   item: TopologiesTreeNode
@@ -14,24 +15,49 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const emit = defineEmits<{
-  'select-topology': [topologyId: string, topologyName: string, versionCount: number]
+  'select-topology': [topologyId: string, topologyName: string, versionId: string | undefined]
   'folder-action': [folderId: string, action: string]
   'topology-action': [topologyId: string, topologyName: string, action: string]
 }>()
 
-const isExpanded = ref(props.item.type === 'folder' ? (props.item as FolderItem).isExpanded : false)
+const { isFolderExpanded, setFolderExpanded } = useExpandedFolders()
+
+const isExpanded = ref(
+  props.item.type === 'folder'
+    ? isFolderExpanded(props.item.id) || !!(props.item as FolderItem).isExpanded
+    : false,
+)
 
 const topologyItem = computed(() => props.item.type === 'topology' ? props.item as TopologyItem : null)
+
+// Draft (no published version) is muted gray, disabled (no published version enabled) is yellow, like Git status
+const statusTextClass = computed(() => {
+  switch (topologyItem.value?.status) {
+    case 'draft': return 'text-gray-500 dark:text-gray-400'
+    case 'disabled': return 'text-yellow-700 dark:text-[#c8a878]'
+    default: return 'text-gray-700 dark:text-gray-300'
+  }
+})
+
+const statusHint = computed(() => {
+  switch (topologyItem.value?.status) {
+    case 'draft': return 'Draft: no version is published'
+    case 'disabled': return 'Disabled: no published version is enabled'
+    default: return undefined
+  }
+})
 
 const toggleFolder = () => {
   if (props.item.type !== 'folder') return
   isExpanded.value = !isExpanded.value
+  setFolderExpanded(props.item.id, isExpanded.value)
 }
 
 const handleSelectTopology = () => {
   if (props.item.type === 'topology') {
-    const versionCount = topologyItem.value?.versionCount || 1
-    emit('select-topology', props.item.id, props.item.name, versionCount)
+    // A topology with several versions opens its default one (the running version, else the highest)
+    const versionId = (topologyItem.value?.versionCount ?? 1) > 1 ? topologyItem.value?.defaultVersionId : undefined
+    emit('select-topology', props.item.id, props.item.name, versionId)
   }
 }
 
@@ -125,7 +151,7 @@ const topologyActionsSections = computed<MoreActionsSection[]>(() => [
           :key="child.id"
           :item="child"
           :level="level + 1"
-          @select-topology="(id, name, versionCount) => emit('select-topology', id, name, versionCount)"
+          @select-topology="(id, name, versionId) => emit('select-topology', id, name, versionId)"
           @folder-action="(id, action) => emit('folder-action', id, action)"
           @topology-action="(id, name, action) => emit('topology-action', id, name, action)"
         />
@@ -138,7 +164,11 @@ const topologyActionsSections = computed<MoreActionsSection[]>(() => [
     <button
       type="button"
       @click="handleSelectTopology"
-      class="flex-1 flex items-center gap-2 px-2 py-1.5 rounded-sm text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+      :title="statusHint"
+      :class="[
+        'flex-1 min-w-0 flex items-center gap-2 px-2 py-1.5 rounded-sm text-sm hover:bg-gray-100 dark:hover:bg-gray-700',
+        statusTextClass,
+      ]"
     >
       <svg
         class="w-4 h-4 shrink-0"
@@ -154,6 +184,10 @@ const topologyActionsSections = computed<MoreActionsSection[]>(() => [
         />
       </svg>
       <span class="truncate">{{ item.name }}</span>
+      <template v-if="statusHint">
+        <span aria-hidden="true" class="ml-auto w-1.5 h-1.5 shrink-0 rounded-full bg-current" />
+        <span class="sr-only">({{ statusHint }})</span>
+      </template>
     </button>
     <div class="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
       <SidebarMoreActions

@@ -65,6 +65,8 @@ export interface ApplicationQueryParams {
   status?: ApplicationStatus | 'all-installed';
   worker?: string;
   search?: string;
+  /** Ask the backend only for these workers (SDK names) */
+  sdks?: string[];
 }
 
 export interface WorkerGroup {

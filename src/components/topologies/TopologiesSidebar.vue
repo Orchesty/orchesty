@@ -17,7 +17,7 @@ const emit = defineEmits<{
   'open-new-topology-modal': []
   'open-new-folder-modal': []
   'open-import-topology-modal': []
-  'select-topology': [topologyId: string, topologyName: string, versionCount: number]
+  'select-topology': [topologyId: string, topologyName: string, versionId: string | undefined]
   'topology-action': [topologyId: string, topologyName: string, action: string]
   'update:modelValue': [value: boolean]
 }>()
@@ -123,8 +123,8 @@ const handleMouseUp = () => {
 }
 
 // Handle topology selection
-const handleSelectTopology = (topologyId: string, topologyName: string, versionCount: number) => {
-  emit('select-topology', topologyId, topologyName, versionCount)
+const handleSelectTopology = (topologyId: string, topologyName: string, versionId: string | undefined) => {
+  emit('select-topology', topologyId, topologyName, versionId)
 }
 
 // Refresh tree data (called from parent after CRUD operations)

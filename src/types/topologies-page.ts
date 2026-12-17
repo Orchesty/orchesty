@@ -8,6 +8,10 @@ export interface TopologyItem {
   versionCount?: number // Number of versions, used to determine if modal should show
   enabled?: boolean
   visibility?: 'draft' | 'public'
+  // Status across all versions: draft = no version published, disabled = no published version enabled
+  status?: 'active' | 'draft' | 'disabled'
+  // Version opened from the sidebar: the enabled published one, else the highest
+  defaultVersionId?: string
 }
 
 export interface FolderItem {

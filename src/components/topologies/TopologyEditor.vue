@@ -858,27 +858,50 @@ const applyEventDisabledState = async () => {
   await editorCore.value.setDisabledNodes([...ids])
 }
 
+// Workers (SDK names) the topology's nodes run on
+const schemaWorkers = (schema: { nodes?: Array<{ action?: { worker?: unknown } | null }> }): string[] => {
+  const workers = new Set<string>()
+  for (const node of schema?.nodes ?? []) {
+    const worker = node?.action?.worker
+    if (typeof worker === 'string' && worker !== '') workers.add(worker)
+  }
+  return [...workers]
+}
+
+// The readonly canvas only needs the catalog of the topology's own workers (action icons):
+// the backend asks every worker one by one, so the whole catalog takes seconds
+const fetchTopologyGraph = async () => {
+  const [schema, backendNodes] = await Promise.all([
+    fetchTopologySchema(props.topologyId),
+    fetchBackendNodes(),
+  ])
+  const actions = await topologyEditorService.getAllActions(schemaWorkers(schema))
+  return { schema, backendNodes, actions }
+}
+
+const canvasLoading = ref(true)
+
 const onEditorReady = async (editor: EditorCore) => {
   editorCore.value = editor
 
   try {
-    const [schema, backendNodes, actions] = await Promise.all([
-      fetchTopologySchema(props.topologyId),
-      fetchBackendNodes(),
-      topologyEditorService.getAllActions()
-    ])
+    const meta = Promise.all([refreshWebhookConfigs(), refreshTopologyMeta()])
+    const { schema, backendNodes, actions } = await fetchTopologyGraph()
     await editor.importGraph(schema)
     cachedSchema = structuredClone(schema)
     await editor.setActions(actions)
     initNodesData(editor, backendNodes)
-    await Promise.all([refreshWebhookConfigs(), refreshTopologyMeta()])
+    await meta
 
     await applyEventDisabledState()
 
     editor.zoomToFit()
+    canvasLoading.value = false
     await loadInitialOverlays()
   } catch (error) {
     console.error('Failed to load topology data:', error)
+  } finally {
+    canvasLoading.value = false
   }
 }
 
@@ -951,11 +974,7 @@ const handleCrontabSave = async (backendNodeId: string, crontab: string, params:
 const reloadSchema = async () => {
   if (!editorCore.value) return
   try {
-    const [schema, backendNodes, actions] = await Promise.all([
-      fetchTopologySchema(props.topologyId),
-      fetchBackendNodes(),
-      topologyEditorService.getAllActions()
-    ])
+    const { schema, backendNodes, actions } = await fetchTopologyGraph()
     await editorCore.value.importGraph(schema)
     cachedSchema = structuredClone(schema)
     await editorCore.value.setActions(actions)
@@ -1191,6 +1210,14 @@ watch(() => props.refreshKey, () => {
 <template>
   <div class="relative h-full">
     <Editor :config="editorConfig" @ready="onEditorReady" @node-position-changed="handlePositionChanged" />
+
+    <div
+      v-if="canvasLoading"
+      class="absolute inset-0 z-40 flex flex-col items-center justify-center gap-3 bg-white/70 dark:bg-gray-900/70"
+    >
+      <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600"></div>
+      <span class="text-sm text-gray-600 dark:text-gray-300">Loading topology…</span>
+    </div>
 
     <Transition
       enter-active-class="transition ease-out duration-200"

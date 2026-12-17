@@ -169,9 +169,20 @@ const dismissValidationError = () => {
   validationErrorOpen.value = false
 }
 
+// The whole action catalog takes seconds (the backend asks every worker one by one),
+// so it loads when the designer opens for the first time, not with the topology detail
+let catalogActions: Awaited<ReturnType<typeof topologyEditorService.getAllActions>> | null = null
+let editorConfigLoading: Promise<void> | null = null
+
+const ensureEditorConfig = () => {
+  editorConfigLoading ??= initEditorConfig()
+  return editorConfigLoading
+}
+
 const initEditorConfig = async () => {
   try {
     const actions = await topologyEditorService.getAllActions()
+    catalogActions = actions
     editorConfig.value = createConfig({
       mode: 'edit',
       canvasHeight: 'calc(100vh - 53px)',
@@ -196,7 +207,7 @@ const onEditorReady = async (editor: EditorCore) => {
   try {
     const [schema, actions] = await Promise.all([
       fetchTopologySchema(props.topologyId),
-      topologyEditorService.getAllActions(),
+      catalogActions ?? topologyEditorService.getAllActions(),
     ])
     await editor.importGraph(schema)
     await editor.setActions(actions)
@@ -349,12 +360,17 @@ onMounted(async () => {
     })
   }
 
-  await initEditorConfig()
+  if (props.modelValue) {
+    void ensureEditorConfig()
+  }
 })
 
 watch(
   () => props.modelValue,
   (newValue) => {
+    if (newValue) {
+      void ensureEditorConfig()
+    }
     if (drawerInstance) {
       if (newValue) {
         drawerInstance.show()
@@ -403,6 +419,10 @@ watch(
     <!-- Editor fills remaining space -->
     <div class="flex-1 overflow-hidden">
       <Editor v-if="editorConfig" :config="editorConfig" @ready="onEditorReady" />
+      <div v-else class="flex h-full flex-col items-center justify-center gap-3">
+        <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600"></div>
+        <span class="text-sm text-gray-600 dark:text-gray-300">Loading actions…</span>
+      </div>
     </div>
   </div>
 
