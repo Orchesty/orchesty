@@ -11,7 +11,7 @@ import MoveTopologyModal from '@/components/topologies/MoveTopologyModal.vue'
 import EditTopologyModal from '@/components/topologies/EditTopologyModal.vue'
 import Confirm from '@/components/ui/Confirm.vue'
 import type { FolderItem, TopologiesTreeNode } from '@/types/topologies-page'
-import { fetchCategories, deleteCategory, deleteTopology, cloneTopology, fetchTopologySchema, fetchTopologyVersions } from '@/services/topologiesService'
+import { fetchCategories, deleteCategory, deleteTopology, cloneTopology, fetchTopologySchema } from '@/services/topologiesService'
 import { useLastTopology } from '@/composables/useLastTopology'
 import { useToast } from '@/composables/useToast'
 import { Dropdown } from 'flowbite'
@@ -73,29 +73,13 @@ const nonEmptyFolderIds = computed<Set<string>>(() => {
 })
 
 // Handle topology selection from sidebar
-const handleSelectTopology = async (topologyId: string, topologyName: string, versionCount: number) => {
-  if (versionCount <= 1) {
-    router.push({ name: 'topology-detail', params: { id: topologyId } })
-    return
-  }
-
-  try {
-    const versions = await fetchTopologyVersions(topologyName)
-    const enabledVersion = versions.find(v => v.enabled && v.visibility === 'public')
-    const targetVersion = enabledVersion ?? versions[0]
-
-    if (targetVersion) {
-      router.push({
-        name: 'topology-detail',
-        params: { id: topologyId },
-        query: { version: targetVersion.id },
-      })
-    } else {
-      router.push({ name: 'topology-detail', params: { id: topologyId } })
-    }
-  } catch {
-    router.push({ name: 'topology-detail', params: { id: topologyId } })
-  }
+// The sidebar resolves the default version (the running one, else the highest) from its tree data
+const handleSelectTopology = (topologyId: string, _topologyName: string, versionId: string | undefined) => {
+  router.push({
+    name: 'topology-detail',
+    params: { id: topologyId },
+    ...(versionId ? { query: { version: versionId } } : {}),
+  })
 }
 
 // Initialize Flowbite dropdowns for folder actions

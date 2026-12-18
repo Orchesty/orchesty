@@ -37,9 +37,9 @@ type ActionType = 'custom' | 'connector' | 'batch' | 'user' | 'confirm' | 'quest
 
 const VALID_TYPES: ActionType[] = ['custom', 'connector', 'batch', 'user', 'confirm', 'question']
 
-async function buildAppLogoMap(): Promise<Map<string, string>> {
+async function buildAppLogoMap(sdks?: string[]): Promise<Map<string, string>> {
   try {
-    const workers = await fetchApplications()
+    const workers = await fetchApplications(sdks ? { sdks } : undefined)
     const map = new Map<string, string>()
     for (const worker of workers) {
       for (const app of worker.applications) {
@@ -55,10 +55,16 @@ async function buildAppLogoMap(): Promise<Map<string, string>> {
 }
 
 export const topologyEditorService = {
-  async getAllActions(): Promise<ActionOption[]> {
+  /**
+   * @param sdks Only actions of these workers (SDK names), all workers when omitted.
+   *             Every worker adds sequential calls on the backend, so pass it when the
+   *             whole catalog isn't needed (e.g. icons of an existing topology).
+   */
+  async getAllActions(sdks?: string[]): Promise<ActionOption[]> {
+    const params = sdks ? { sdks: sdks.join(',') } : undefined
     const [response, logoMap] = await Promise.all([
-      api.get<Record<string, Record<string, NodeActionItem[] | string[] | WebhookCatalogApp[]>>>('/api/nodes/list/name'),
-      buildAppLogoMap(),
+      api.get<Record<string, Record<string, NodeActionItem[] | string[] | WebhookCatalogApp[]>>>('/api/nodes/list/name', { params }),
+      buildAppLogoMap(sdks),
     ])
     const data = response.data
     const actions: ActionOption[] = []
