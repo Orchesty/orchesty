@@ -130,18 +130,28 @@ class TopologyHandler
     }
 
     /**
-     * @param int|null $limit
-     * @param int|null $offset
-     * @param null     $orderBy
+     * @param int|null    $limit
+     * @param int|null    $offset
+     * @param null        $orderBy
+     * @param string|null $name    Only versions of this topology, all topologies when NULL
      *
      * @return mixed[]
      * @throws MongoDBException
      */
-    public function getTopologies(?int $limit = NULL, ?int $offset = NULL, $orderBy = NULL): array
+    public function getTopologies(
+        ?int $limit = NULL,
+        ?int $offset = NULL,
+        $orderBy = NULL,
+        ?string $name = NULL,
+    ): array
     {
-        $sort = UriParams::parseOrderBy($orderBy);
+        $sort     = UriParams::parseOrderBy($orderBy);
+        $criteria = ['deleted' => FALSE];
+        if ($name !== NULL) {
+            $criteria['name'] = $name;
+        }
         /** @var Topology[] $topologies */
-        $topologies = $this->topologyRepository->findBy(['deleted' => FALSE], $sort, $limit, $offset);
+        $topologies = $this->topologyRepository->findBy($criteria, $sort, $limit, $offset);
 
         $data = [
             'items' => [],
@@ -150,7 +160,7 @@ class TopologyHandler
             $data['items'][] = $this->getTopologyData($topology);
         }
 
-        $data['total']  = $this->topologyRepository->getTotalCount();
+        $data['total']  = $this->topologyRepository->getTotalCount($name);
         $data['limit']  = $limit;
         $data['count']  = count($topologies);
         $data['offset'] = $offset;

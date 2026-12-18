@@ -38,6 +38,8 @@ final class TopologyRepositoryTest extends DatabaseTestCaseAbstract
 
         $result = $repo->getTotalCount();
         self::assertSame(1, $result);
+        self::assertSame(1, $repo->getTotalCount('name'));
+        self::assertSame(0, $repo->getTotalCount('other'));
     }
 
     /**

@@ -94,13 +94,17 @@ final class NodeController extends AbstractController
     }
 
     /**
+     * @param Request $request Query `sdks`: comma-separated SDK names, all SDKs when missing
+     *
      * @return Response
      */
     #[Route('/nodes/list/name', methods: ['GET'])]
-    public function listNodesNamesAction(): Response
+    public function listNodesNamesAction(Request $request): Response
     {
         //TODO: refactor after ServiceLocatorMS will be done
-        return new JsonResponse($this->locator->getNodes());
+        return new JsonResponse(
+            $this->locator->getNodes(ServiceLocator::parseSdkNames($request->query->get('sdks'))),
+        );
     }
 
 }
