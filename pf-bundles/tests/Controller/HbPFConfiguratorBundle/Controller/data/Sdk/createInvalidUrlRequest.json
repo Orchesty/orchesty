@@ -1,0 +1,10 @@
+{
+    "http": "POST /api/sdks",
+    "body": {
+        "name": "key",
+        "url": "http://topology-api:8080/v1/api/topologies/1?"
+    },
+    "headers": {
+        "HTTP_Authorization": "jwt"
+    }
+}

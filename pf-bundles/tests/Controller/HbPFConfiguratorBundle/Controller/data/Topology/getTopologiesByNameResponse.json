@@ -1,0 +1,24 @@
+{
+    "http": 200,
+    "body": {
+        "items": [
+            {
+                "_id": "5e32b04ce99e002a011e0d25",
+                "type": "webhook",
+                "name": "name 2",
+                "description": "descr 2",
+                "status": "New",
+                "visibility": "draft",
+                "version": 1,
+                "category": null,
+                "enabled": true,
+                "cronSettings": [],
+                "bridgeOutOfSync": false
+            }
+        ],
+        "total": 1,
+        "limit": null,
+        "count": 1,
+        "offset": null
+    }
+}
